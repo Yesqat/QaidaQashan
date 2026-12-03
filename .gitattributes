@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.webp binary
+*.png binary
+*.jpg binary
+*.woff2 binary
+# Keep the exact bytes of the panorama metadata and its approval record.
+assets/web/*/metadata.json -text
+assets/web/*/verified -text
+assets/prompts/*.txt -text

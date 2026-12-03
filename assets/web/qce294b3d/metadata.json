@@ -1,0 +1,67 @@
+{
+  "source": {
+    "generator": "ImageGen",
+    "format": "PNG",
+    "width": 1774,
+    "height": 887,
+    "bytes": 2972969,
+    "sha256": "f8cd51e6d3e233a53fb126158a87995d443bdded8269d607f04ab4a4487ad4f1"
+  },
+  "projection": "equirectangular",
+  "settings": {
+    "overlap": 0,
+    "horizon": 0.5,
+    "slope": 1.05,
+    "top": {
+      "center": [
+        0.6692708333333334,
+        0.13020833333333334
+      ],
+      "radius": [
+        0.089,
+        0.083
+      ],
+      "degrees": 20
+    },
+    "bottom": {
+      "center": [
+        0.9036458333333334,
+        0.8697916666666666
+      ],
+      "radius": [
+        0.089,
+        0.083
+      ],
+      "degrees": 20
+    }
+  },
+  "exports": {
+    "desktop": {
+      "format": "WebP",
+      "quality": 91,
+      "width": 4096,
+      "height": 2048,
+      "bytes": 1107730,
+      "upscaled": true,
+      "sha256": "9a43630bcbac0bbe418d79c7f03e582a43f51b4016ddd996f27f5dc40adec2ec"
+    },
+    "mobile": {
+      "format": "WebP",
+      "quality": 87,
+      "width": 2048,
+      "height": 1024,
+      "bytes": 370070,
+      "upscaled": true,
+      "sha256": "0331a9f584316ee83351d75b65a2352e96411bc7b7395a7236928b226cd9edc5"
+    },
+    "preview": {
+      "format": "WebP",
+      "quality": 72,
+      "width": 480,
+      "height": 240,
+      "bytes": 17244,
+      "upscaled": false,
+      "sha256": "55d12a5e99f4130868de5890e1a9901bae86147bb230cbd564e9f913e50a00af"
+    }
+  }
+}

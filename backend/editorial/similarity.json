@@ -1,0 +1,16 @@
+{
+  "algorithm": "action-band-ncc-1",
+  "threshold": 0.76,
+  "checked": 200,
+  "comparisons": 19900,
+  "inventoryHash": "fa5d91165a514df4e88102d16c4925973c4c49c428318f540f85d5092c9d4210",
+  "closest": {
+    "a": "q4d45c2ec",
+    "b": "qfc540c27",
+    "correlation": 0.6932,
+    "mirror": false,
+    "yaw": 135
+  },
+  "skipped": [],
+  "flagged": []
+}

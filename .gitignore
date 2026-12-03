@@ -1,0 +1,86 @@
+# Local configuration and private credentials
+.env
+.env.*
+!.env.example
+*.local
+.npmrc
+.pypirc
+.netrc
+.secrets/
+secrets/
+credentials*.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# SQLite databases, journals and private imports
+*.sqlite*
+*.db
+*.db-*
+*.db3*
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+~$*
+
+# Node.js, Vite and TypeScript
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.vite-temp/
+.npm/
+*.tsbuildinfo
+
+# Python environments and build output
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+.tox/
+.nox/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# QA screenshots, rejected artwork, browser traces and coverage
+/qa/
+test-results/
+playwright-report/
+blob-report/
+coverage/
+.coverage*
+htmlcov/
+
+# Archives, logs, temporary files and caches
+*.zip
+*.7z
+*.rar
+*.tar
+*.tgz
+*.tar.gz
+*.log*
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+.cache/
+tmp/
+
+# Editor and operating system state
+.idea/
+.vscode/
+.cursor/
+.codex/
+.DS_Store
+Thumbs.db
+Desktop.ini

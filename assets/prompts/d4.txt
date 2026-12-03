@@ -1,0 +1,41 @@
+Use case: photorealistic-natural. Output: immersive VR skybox texture, latitude-longitude projection. EXACTLY TWICE AS WIDE AS TALL. 
+Create a highly detailed, immersive historical environment for QaidaQashan, a location-and-year guessing game about the history of Kazakhstan.
+
+Deliver a genuine full-sphere 360-degree by 180-degree equirectangular panorama in a 2:1 aspect ratio, constructed around one consistent stationary camera viewpoint approximately 1.65 metres above the ground. It must work as a coherent environment when viewed from inside a sphere.
+
+Use the following scene brief as the source of the setting, period, people, architecture, landscape, materials and actions:
+
+Есік қорғанындағы қазба, 1969–1970 жылдар — №330
+
+Excel оқиғасы: **«Есік қорғанының қазылып Алтын адамның табылуы».**
+
+Бұл раундта табылатын уақыт — **археологиялық қазба мен табылу кезеңі**. Сақ дәуіріндегі жерлеу уақытын дұрыс жауап ретінде қолданба.
+
+Камера қазба шетіндегі археологтың көзі деңгейінде тұрсын. Алдыңғы планда топырақ қабаты, шағын құралдар, қылқалам, өлшеу таспасы және белгілеуге арналған жіп көрінсін.
+
+Ортада археологтар табылған бөлшектермен ұқыпты жұмыс істеп жатыр. Алтын әшекейлер топырақ ішіндегі немесе таза жұмыс бетіне қойылған шағын заттар ретінде көрсетілсін. Фактурасы анық, жарығы табиғи болсын.
+
+Бүйір жақта экспедицияның ағаш жәшігі, блокнот, кезеңге сай фотоаппарат және далалық жабдық болуы мүмкін. Артқы көріністе қорғандар, дала, тау етегінің кеңістігі және қарапайым экспедициялық тұрмыс көрінсін.
+
+Қазбаның ішіне музейдегідей тұтас киіндірілген, тік тұрған «Алтын адам» манекенін қойма. Қазіргі смартфон, дрон, лазерлік сканер және заманауи туристік инфрақұрылым болмауы керек.
+
+Көркем атмосфера: маңызды жаңалық ашылып жатқан тыныш, мұқият жұмыс. Қабылданатын жылдар аралығы Excel бойынша **1969–1970** болып сақталсын.
+
+
+
+Make the environment convincing in every viewing direction. Plan the front, left, right and rear sectors as parts of the same physical world. Include a complete, believable zenith and nadir. The left and right image boundaries must connect naturally, with consistent geometry, terrain, clouds, objects, lighting and shadows.
+
+Use realistic human scale, natural anatomy, plausible animal anatomy, physically credible materials and restrained photographic colour. Show meaningful foreground texture, a readable middle-ground historical activity and geographically appropriate background features.
+
+Render fine details in worn leather, felt, woven cloth, timber, dull metal, stone, earth and dust only where those materials belong to this scene. Keep people engaged in natural actions rather than posing for the camera. Preserve clear visual clues that help a player infer the place and period.
+
+Use one coherent lighting setup and believable atmospheric depth. Keep useful environmental detail visible across the panorama. Avoid excessive depth-of-field blur, exaggerated HDR, heavy fog, decorative lens flare, fantasy spectacle and artificial plastic surfaces.
+
+Do not include user-interface elements, logos, buttons, clocks, maps, watermarks, captions, readable place names, event titles or dates that reveal the answer. Do not create a collage, a mirrored landscape, repeated people or animals, disconnected architecture, a visible wraparound seam, broken limbs, floating objects or unexplained modern objects.
+
+The result is an artistic historical reconstruction, not an archival photograph or a claim that every depicted detail is documented. Follow the scene-specific emotional tone carefully.
+
+If the available generator cannot directly produce a geometrically coherent full panorama, do not label an ordinary wide image as a completed 360-degree asset. Record the limitation and use an appropriate supported panorama workflow before accepting the asset.
+
+
+Critical geometric constraints: continuous level horizon at EXACTLY 50% image height. Humans have heads at y=49% and feet at y=60% or kneeling below horizon. Keep the far left AND far right 5% sparse, facing open distant landscape with no major objects. Upper third almost entirely open sky, bottom third uninterrupted highly textured ground seen looking DOWN; extreme latitudes stretch horizontally into uniform color at poles as in an HDRI. Main action at horizontal CENTER. Outstanding period film production design. No text anywhere.

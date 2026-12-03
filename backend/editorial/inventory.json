@@ -1,0 +1,1564 @@
+[
+  {
+    "source_number": 32,
+    "canonical_event_id": "event-32",
+    "title_kk": "Бумынның жужандарды жеңіп Түрік қағанатын құруы",
+    "status": "ready",
+    "asset_id": "qc6ef3620"
+  },
+  {
+    "source_number": 34,
+    "canonical_event_id": "event-34",
+    "title_kk": "Істеми қолының Жетісу мен Аралға жылжуы",
+    "status": "ready",
+    "asset_id": "q35e2982"
+  },
+  {
+    "source_number": 36,
+    "canonical_event_id": "event-36",
+    "title_kk": "Түрік–Византия дипломатиялық қатынастарының орнауы",
+    "status": "ready",
+    "asset_id": "q3fcd1ce4"
+  },
+  {
+    "source_number": 37,
+    "canonical_event_id": "event-37",
+    "title_kk": "Түрік қағанатының Батыс және Шығысқа бөлінуі",
+    "status": "ready",
+    "asset_id": "qde049695"
+  },
+  {
+    "source_number": 39,
+    "canonical_event_id": "event-39",
+    "title_kk": "Сюань Цзанның Жетісу қалаларын сипаттауы",
+    "status": "ready",
+    "asset_id": "q1a7389f7"
+  },
+  {
+    "source_number": 42,
+    "canonical_event_id": "event-42",
+    "title_kk": "Түргеш қағанатының орнығуы",
+    "status": "ready",
+    "asset_id": "qf519f70a"
+  },
+  {
+    "source_number": 46,
+    "canonical_event_id": "event-46",
+    "title_kk": "Күлтегінге арналған жазба ескерткіштің орнатылуы",
+    "status": "ready",
+    "asset_id": "q6df7ddce"
+  },
+  {
+    "source_number": 49,
+    "canonical_event_id": "event-49",
+    "title_kk": "Тан әскерінің Суяб қаласын басып алуы",
+    "status": "ready",
+    "asset_id": "q489e4ae1"
+  },
+  {
+    "source_number": 50,
+    "canonical_event_id": "event-50",
+    "title_kk": "Атлах–Талас шайқасында Тан әскерінің жеңілуі",
+    "status": "ready",
+    "asset_id": "qe6d5c492"
+  },
+  {
+    "source_number": 52,
+    "canonical_event_id": "event-52",
+    "title_kk": "Қарлұқтардың Тараз бен Суябты иеленуі",
+    "status": "ready",
+    "asset_id": "a1"
+  },
+  {
+    "source_number": 53,
+    "canonical_event_id": "event-53",
+    "title_kk": "Ақыртас сарай кешенінің салынуы",
+    "status": "ready",
+    "asset_id": "qc17c31a5"
+  },
+  {
+    "source_number": 55,
+    "canonical_event_id": "event-55",
+    "title_kk": "Қимақ қағанатының құрылуы және дамуы",
+    "status": "ready",
+    "asset_id": "qfdeb2507"
+  },
+  {
+    "source_number": 56,
+    "canonical_event_id": "event-56",
+    "title_kk": "Оғыз жабғу мемлекетінің қалыптасуы",
+    "status": "ready",
+    "asset_id": "q9c229eb8"
+  },
+  {
+    "source_number": 59,
+    "canonical_event_id": "event-59",
+    "title_kk": "Қарахан әулетінің билігінің орнығуы",
+    "status": "ready",
+    "asset_id": "q76c90bcb"
+  },
+  {
+    "source_number": 60,
+    "canonical_event_id": "event-60",
+    "title_kk": "Қарахандықтарда исламның мемлекеттік қолдауға ие болуы",
+    "status": "ready",
+    "asset_id": "q1500857c"
+  },
+  {
+    "source_number": 64,
+    "canonical_event_id": "event-64",
+    "title_kk": "Қыпшақ бірлестіктерінің Дешті Қыпшақта үстемдік етуі",
+    "status": "ready",
+    "asset_id": "q8dde6c40"
+  },
+  {
+    "source_number": 68,
+    "canonical_event_id": "event-68",
+    "title_kk": "Айша бибі кесенесінің салынуы",
+    "status": "ready",
+    "asset_id": "q6bc5304"
+  },
+  {
+    "source_number": 70,
+    "canonical_event_id": "event-70",
+    "title_kk": "Алп Арсланның Маңғыстау мен Сыр бойына жорығы",
+    "status": "ready",
+    "asset_id": "q432b4666"
+  },
+  {
+    "source_number": 71,
+    "canonical_event_id": "event-71",
+    "title_kk": "Жүсіп Баласағұнидің Құтты білікті аяқтауы",
+    "status": "ready",
+    "asset_id": "qe162c017"
+  },
+  {
+    "source_number": 72,
+    "canonical_event_id": "event-72",
+    "title_kk": "Махмұд Қашғаридің Диуани лұғат ат-түрік еңбегі",
+    "status": "ready",
+    "asset_id": "q7f9a39c8"
+  },
+  {
+    "source_number": 73,
+    "canonical_event_id": "event-73",
+    "title_kk": "Қожа Ахмет Ясауидің сопылық мектебінің таралуы",
+    "status": "ready",
+    "asset_id": "q1dd1b379"
+  },
+  {
+    "source_number": 78,
+    "canonical_event_id": "event-78",
+    "title_kk": "Темүжіннің Шыңғыс хан атанып империя құруы",
+    "status": "ready",
+    "asset_id": "q34e713ee"
+  },
+  {
+    "source_number": 81,
+    "canonical_event_id": "event-81",
+    "title_kk": "Отырарда Шыңғыс хан жіберген керуеннің қырылуы",
+    "status": "ready",
+    "asset_id": "qf8d8101"
+  },
+  {
+    "source_number": 82,
+    "canonical_event_id": "event-82",
+    "title_kk": "Отырардың қоршауы және моңғолдардың қаланы алуы",
+    "status": "ready",
+    "asset_id": "qadc4fab2"
+  },
+  {
+    "source_number": 83,
+    "canonical_event_id": "event-83",
+    "title_kk": "Сыр бойындағы қалалардың моңғол жорығына ұшырауы",
+    "status": "ready",
+    "asset_id": "q4bfc7463"
+  },
+  {
+    "source_number": 84,
+    "canonical_event_id": "event-84",
+    "title_kk": "Жошы, Шағатай және Үгедей ұлыстарының орнығуы",
+    "status": "ready",
+    "asset_id": "qea33ee14"
+  },
+  {
+    "source_number": 85,
+    "canonical_event_id": "event-85",
+    "title_kk": "Жошы ханның қайтыс болуы",
+    "status": "ready",
+    "asset_id": "q886b67c5"
+  },
+  {
+    "source_number": 87,
+    "canonical_event_id": "event-87",
+    "title_kk": "Алтын Орданың дербес саяси орталыққа айналуы",
+    "status": "ready",
+    "asset_id": "qc4da5b27"
+  },
+  {
+    "source_number": 88,
+    "canonical_event_id": "event-88",
+    "title_kk": "Ақ Орданың шығыс ұлыста біртіндеп дербестенуі",
+    "status": "ready",
+    "asset_id": "q6311d4d8"
+  },
+  {
+    "source_number": 89,
+    "canonical_event_id": "event-89",
+    "title_kk": "Вильгельм Рубруктың Қаялық қаласына келуі",
+    "status": "ready",
+    "asset_id": "q1494e89"
+  },
+  {
+    "source_number": 90,
+    "canonical_event_id": "event-90",
+    "title_kk": "Талас құрылтайындағы ұлыстар арасындағы келісім",
+    "status": "ready",
+    "asset_id": "q9f80c83a"
+  },
+  {
+    "source_number": 91,
+    "canonical_event_id": "event-91",
+    "title_kk": "Сарайшықтың ірі сауда және саяси орталыққа айналуы",
+    "status": "ready",
+    "asset_id": "q3db841eb"
+  },
+  {
+    "source_number": 93,
+    "canonical_event_id": "event-93",
+    "title_kk": "Тоғылық Темір тұсында Моғолстанның құрылуы",
+    "status": "ready",
+    "asset_id": "q7a27354d"
+  },
+  {
+    "source_number": 96,
+    "canonical_event_id": "event-96",
+    "title_kk": "Моғолстан әскері жеңген Батпақ шайқасы",
+    "status": "ready",
+    "asset_id": "q54cda260"
+  },
+  {
+    "source_number": 99,
+    "canonical_event_id": "event-99",
+    "title_kk": "Қожа Ахмет Ясауи кесенесінің тұрғызылуы",
+    "status": "ready",
+    "asset_id": "q2f740f73"
+  },
+  {
+    "source_number": 102,
+    "canonical_event_id": "event-102",
+    "title_kk": "Ясауи кесенесіне арналған Тайқазанның құйылуы",
+    "status": "ready",
+    "asset_id": "qa1a7c86"
+  },
+  {
+    "source_number": 103,
+    "canonical_event_id": "event-103",
+    "title_kk": "Маңғыт жұрты мен Ноғай Ордасының қалыптасуы",
+    "status": "ready",
+    "asset_id": "qa851f637"
+  },
+  {
+    "source_number": 104,
+    "canonical_event_id": "event-104",
+    "title_kk": "Әмір Темірдің Қытай жорығы алдында қайтыс болуы",
+    "status": "ready",
+    "asset_id": "q46896fe8"
+  },
+  {
+    "source_number": 109,
+    "canonical_event_id": "event-109",
+    "title_kk": "Әбілқайыр әскерінің ойраттардан жеңілуі",
+    "status": "ready",
+    "asset_id": "q5d9ed05d"
+  },
+  {
+    "source_number": 110,
+    "canonical_event_id": "event-110",
+    "title_kk": "Керей мен Жәнібек тобының Моғолстанға көшуі",
+    "status": "ready",
+    "asset_id": "qfbd64a0e"
+  },
+  {
+    "source_number": 111,
+    "canonical_event_id": "event-111",
+    "title_kk": "Қазақ хандығының құрылуы",
+    "status": "ready",
+    "asset_id": "q9a0dc3bf"
+  },
+  {
+    "source_number": 117,
+    "canonical_event_id": "event-117",
+    "title_kk": "Қасым хан билігінің орнығуы",
+    "status": "ready",
+    "asset_id": "q4f5a9de5"
+  },
+  {
+    "source_number": 118,
+    "canonical_event_id": "event-118",
+    "title_kk": "Сайрамның Қасым хан билігін мойындауы",
+    "status": "ready",
+    "asset_id": "qed921796"
+  },
+  {
+    "source_number": 119,
+    "canonical_event_id": "event-119",
+    "title_kk": "Қасым ханның қасқа жолының қалыптасуы",
+    "status": "ready",
+    "asset_id": "q8bc99147"
+  },
+  {
+    "source_number": 125,
+    "canonical_event_id": "event-125",
+    "title_kk": "Құлмұхаммед елшілігінің Мәскеуге баруы",
+    "status": "ready",
+    "asset_id": "q41166b6d"
+  },
+  {
+    "source_number": 127,
+    "canonical_event_id": "event-127",
+    "title_kk": "Тәуекел ханның Мауереннахрға үлкен жорығы",
+    "status": "ready",
+    "asset_id": "q7d855ecf"
+  },
+  {
+    "source_number": 128,
+    "canonical_event_id": "event-128",
+    "title_kk": "Есім ханның билікке келуі және Бұхарамен бітім",
+    "status": "ready",
+    "asset_id": "q1bbcd880"
+  },
+  {
+    "source_number": 129,
+    "canonical_event_id": "event-129",
+    "title_kk": "Қадырғали Жалайырдың Жылнамалар жинағын аяқтауы",
+    "status": "ready",
+    "asset_id": "qb9f45231"
+  },
+  {
+    "source_number": 131,
+    "canonical_event_id": "event-131",
+    "title_kk": "Есім–Тұрсын қақтығысы және Қатаған қырғыны",
+    "status": "ready",
+    "asset_id": "qf6634593"
+  },
+  {
+    "source_number": 133,
+    "canonical_event_id": "event-133",
+    "title_kk": "Орбұлақ шайқасында жоңғар әскеріне қарсылық",
+    "status": "ready",
+    "asset_id": "q32d238f5"
+  },
+  {
+    "source_number": 136,
+    "canonical_event_id": "event-136",
+    "title_kk": "Жоңғарлардың оңтүстікке жорықтары және Сайрамның күйреуі",
+    "status": "ready",
+    "asset_id": "qd78a608"
+  },
+  {
+    "source_number": 137,
+    "canonical_event_id": "event-137",
+    "title_kk": "Жеті жарғы құқықтық ережелерінің жүйеленуі",
+    "status": "ready",
+    "asset_id": "qabb01fb9"
+  },
+  {
+    "source_number": 138,
+    "canonical_event_id": "event-138",
+    "title_kk": "Қарақұм құрылтайында қорғаныс күшін біріктіру",
+    "status": "ready",
+    "asset_id": "q49e7996a"
+  },
+  {
+    "source_number": 139,
+    "canonical_event_id": "event-139",
+    "title_kk": "Ямышев бекінісінің алғашқы салынуы",
+    "status": "ready",
+    "asset_id": "qe81f131b"
+  },
+  {
+    "source_number": 141,
+    "canonical_event_id": "event-141",
+    "title_kk": "Семей бекінісінің негізінің қалануы",
+    "status": "ready",
+    "asset_id": "q248e067d"
+  },
+  {
+    "source_number": 142,
+    "canonical_event_id": "event-142",
+    "title_kk": "Аягөз маңындағы қазақ–жоңғар шайқасы",
+    "status": "ready",
+    "asset_id": "qc2c5802e"
+  },
+  {
+    "source_number": 143,
+    "canonical_event_id": "event-143",
+    "title_kk": "Өскемен бекінісінің негізінің қалануы",
+    "status": "ready",
+    "asset_id": "q60fcf9df"
+  },
+  {
+    "source_number": 144,
+    "canonical_event_id": "event-144",
+    "title_kk": "Ақтабан шұбырынды, Алқакөл сұлама нәубеті",
+    "status": "ready",
+    "asset_id": "qff347390"
+  },
+  {
+    "source_number": 146,
+    "canonical_event_id": "event-146",
+    "title_kk": "Ордабасы жиынында қазақ жасақтарының бірігуі",
+    "status": "ready",
+    "asset_id": "q3ba366f2"
+  },
+  {
+    "source_number": 147,
+    "canonical_event_id": "event-147",
+    "title_kk": "Бұланты–Білеуті шайқасындағы қазақ жасақтарының жеңісі",
+    "status": "ready",
+    "asset_id": "qd9dae0a3"
+  },
+  {
+    "source_number": 148,
+    "canonical_event_id": "event-148",
+    "title_kk": "Аңырақай шайқасындағы қазақ жасақтарының жеңісі",
+    "status": "ready",
+    "asset_id": "b2"
+  },
+  {
+    "source_number": 150,
+    "canonical_event_id": "event-150",
+    "title_kk": "Әбілқайыр және бір топ старшынның ант беруі",
+    "status": "ready",
+    "asset_id": "qb4814db6"
+  },
+  {
+    "source_number": 152,
+    "canonical_event_id": "event-152",
+    "title_kk": "Алғашқы Орынбор бекінісінің салынуы",
+    "status": "ready",
+    "asset_id": "qf0f04118"
+  },
+  {
+    "source_number": 157,
+    "canonical_event_id": "event-157",
+    "title_kk": "Қызылжарда Петр бекінісінің салынуы",
+    "status": "ready",
+    "asset_id": "q805a18d"
+  },
+  {
+    "source_number": 158,
+    "canonical_event_id": "event-158",
+    "title_kk": "Цин жорықтары және Жоңғар хандығының жойылуы",
+    "status": "ready",
+    "asset_id": "qa63d1b3e"
+  },
+  {
+    "source_number": 161,
+    "canonical_event_id": "event-161",
+    "title_kk": "Еділ қалмақтарының көші және Шаңды жорық",
+    "status": "ready",
+    "asset_id": "q80e38851"
+  },
+  {
+    "source_number": 162,
+    "canonical_event_id": "event-162",
+    "title_kk": "Абылайдың Түркістанда хан сайлануы",
+    "status": "ready",
+    "asset_id": "q1f1b0202"
+  },
+  {
+    "source_number": 163,
+    "canonical_event_id": "event-163",
+    "title_kk": "Қазақтардың Пугачев көтерілісіне қатысуы",
+    "status": "ready",
+    "asset_id": "qbd527bb3"
+  },
+  {
+    "source_number": 167,
+    "canonical_event_id": "event-167",
+    "title_kk": "Сырым Датұлы бастаған ұлт-азаттық көтеріліс",
+    "status": "ready",
+    "asset_id": "q36306277"
+  },
+  {
+    "source_number": 170,
+    "canonical_event_id": "event-170",
+    "title_kk": "Бөкей Ордасының қалыптасуы",
+    "status": "ready",
+    "asset_id": "q10d6cf8a"
+  },
+  {
+    "source_number": 172,
+    "canonical_event_id": "event-172",
+    "title_kk": "Тентек төре бастаған Қоқанға қарсы көтеріліс",
+    "status": "ready",
+    "asset_id": "q4d45c2ec"
+  },
+  {
+    "source_number": 173,
+    "canonical_event_id": "event-173",
+    "title_kk": "Сібір қырғыздары туралы жарғының қабылдануы",
+    "status": "ready",
+    "asset_id": "qeb7d3c9d"
+  },
+  {
+    "source_number": 176,
+    "canonical_event_id": "event-176",
+    "title_kk": "Қарқаралы және Көкшетау округтерінің ашылуы",
+    "status": "ready",
+    "asset_id": "qc623a9b0"
+  },
+  {
+    "source_number": 178,
+    "canonical_event_id": "event-178",
+    "title_kk": "Ақмола бекінісі мен округінің қалыптасуы",
+    "status": "ready",
+    "asset_id": "q2929d12"
+  },
+  {
+    "source_number": 180,
+    "canonical_event_id": "event-180",
+    "title_kk": "Исатай Тайманұлы мен Махамбет Өтемісұлының көтерілісі",
+    "status": "ready",
+    "asset_id": "q3f019074"
+  },
+  {
+    "source_number": 181,
+    "canonical_event_id": "event-181",
+    "title_kk": "Кенесары Қасымұлы бастаған ұлт-азаттық қозғалыс",
+    "status": "ready",
+    "asset_id": "qdd390a25"
+  },
+  {
+    "source_number": 183,
+    "canonical_event_id": "event-183",
+    "title_kk": "Кенесары жасақтарының Ақмола бекінісіне шабуылы",
+    "status": "ready",
+    "asset_id": "q19a7fd87"
+  },
+  {
+    "source_number": 185,
+    "canonical_event_id": "event-185",
+    "title_kk": "Кенесарының хан сайлануы",
+    "status": "ready",
+    "asset_id": "q5616f0e9"
+  },
+  {
+    "source_number": 186,
+    "canonical_event_id": "event-186",
+    "title_kk": "Жәңгір ханның мектеп ашуы",
+    "status": "ready",
+    "asset_id": "qf44e6a9a"
+  },
+  {
+    "source_number": 188,
+    "canonical_event_id": "event-188",
+    "title_kk": "Кенесарының соңғы жорығы және қаза болуы",
+    "status": "ready",
+    "asset_id": "q30bd5dfc"
+  },
+  {
+    "source_number": 189,
+    "canonical_event_id": "event-189",
+    "title_kk": "Райым бекінісінің салынуы",
+    "status": "ready",
+    "asset_id": "qcef4d7ad"
+  },
+  {
+    "source_number": 191,
+    "canonical_event_id": "event-191",
+    "title_kk": "Қоянды жәрмеңкесінің ашылуы",
+    "status": "ready",
+    "asset_id": "qb63cb0f"
+  },
+  {
+    "source_number": 192,
+    "canonical_event_id": "event-192",
+    "title_kk": "Ресей әскерінің Ақмешітті басып алуы",
+    "status": "ready",
+    "asset_id": "qa99b44c0"
+  },
+  {
+    "source_number": 193,
+    "canonical_event_id": "event-193",
+    "title_kk": "Верный әскери бекінісінің салынуы",
+    "status": "ready",
+    "asset_id": "q47d2be71"
+  },
+  {
+    "source_number": 194,
+    "canonical_event_id": "event-194",
+    "title_kk": "Шоқан Уәлихановтың Ыстықкөл–Жетісу зерттеулері",
+    "status": "ready",
+    "asset_id": "qe60a3822"
+  },
+  {
+    "source_number": 195,
+    "canonical_event_id": "event-195",
+    "title_kk": "Жанқожа Нұрмұхамедұлы бастаған көтеріліс",
+    "status": "ready",
+    "asset_id": "q8441b1d3"
+  },
+  {
+    "source_number": 197,
+    "canonical_event_id": "event-197",
+    "title_kk": "Шоқан Уәлихановтың Қашғарияға сапары",
+    "status": "ready",
+    "asset_id": "qc0b0a535"
+  },
+  {
+    "source_number": 198,
+    "canonical_event_id": "event-198",
+    "title_kk": "Ұзынағаш шайқасында Қоқан әскерінің жеңілуі",
+    "status": "ready",
+    "asset_id": "q5ee81ee6"
+  },
+  {
+    "source_number": 199,
+    "canonical_event_id": "event-199",
+    "title_kk": "Ыбырай Алтынсариннің Торғай мектебін ашуы",
+    "status": "ready",
+    "asset_id": "qfd1f9897"
+  },
+  {
+    "source_number": 201,
+    "canonical_event_id": "event-201",
+    "title_kk": "Ресей әскерінің Түркістанды басып алуы",
+    "status": "ready",
+    "asset_id": "q398e8bf9"
+  },
+  {
+    "source_number": 203,
+    "canonical_event_id": "event-203",
+    "title_kk": "Қазақ даласын басқарудың уақытша реформалары",
+    "status": "ready",
+    "asset_id": "q75fd7f5b"
+  },
+  {
+    "source_number": 205,
+    "canonical_event_id": "event-205",
+    "title_kk": "Досан Тәжіұлы мен Иса Тіленбайұлы бастаған көтеріліс",
+    "status": "ready",
+    "asset_id": "qb26c72bd"
+  },
+  {
+    "source_number": 208,
+    "canonical_event_id": "event-208",
+    "title_kk": "Ұйғырлар мен дүнгендердің Жетісуға қоныс аударуы",
+    "status": "ready",
+    "asset_id": "q8d12dfd0"
+  },
+  {
+    "source_number": 209,
+    "canonical_event_id": "event-209",
+    "title_kk": "Абай қатысқан Қарамола ережесінің қабылдануы",
+    "status": "ready",
+    "asset_id": "q2b4a5981"
+  },
+  {
+    "source_number": 211,
+    "canonical_event_id": "event-211",
+    "title_kk": "Ырғызда қазақ қыздарына арналған мектептің ашылуы",
+    "status": "ready",
+    "asset_id": "q67b94ce3"
+  },
+  {
+    "source_number": 212,
+    "canonical_event_id": "event-212",
+    "title_kk": "Верныйдағы жойқын жер сілкінісі",
+    "status": "ready",
+    "asset_id": "q5f0c694"
+  },
+  {
+    "source_number": 215,
+    "canonical_event_id": "event-215",
+    "title_kk": "Қарашүңгілде алғашқы мұнай бұрқағының алынуы",
+    "status": "ready",
+    "asset_id": "qe09733a7"
+  },
+  {
+    "source_number": 216,
+    "canonical_event_id": "event-216",
+    "title_kk": "Орынбор–Ташкент теміржолының салынуы",
+    "status": "ready",
+    "asset_id": "q7ecead58"
+  },
+  {
+    "source_number": 217,
+    "canonical_event_id": "event-217",
+    "title_kk": "Қарқаралы петициясының дайындалып жолдануы",
+    "status": "ready",
+    "asset_id": "q1d062709"
+  },
+  {
+    "source_number": 218,
+    "canonical_event_id": "event-218",
+    "title_kk": "Успен кенішіндегі жұмысшылар ереуілі",
+    "status": "ready",
+    "asset_id": "qbb3da0ba"
+  },
+  {
+    "source_number": 220,
+    "canonical_event_id": "event-220",
+    "title_kk": "Столыпин кезеңіндегі қоныстандырудың күшеюі",
+    "status": "ready",
+    "asset_id": "qf7ac941c"
+  },
+  {
+    "source_number": 223,
+    "canonical_event_id": "event-223",
+    "title_kk": "Міржақып Дулатұлының Оян, қазақ жинағының шығуы",
+    "status": "ready",
+    "asset_id": "qd253012f"
+  },
+  {
+    "source_number": 225,
+    "canonical_event_id": "event-225",
+    "title_kk": "Кемин жер сілкінісінің Жетісуға зардабы",
+    "status": "ready",
+    "asset_id": "qec1f491"
+  },
+  {
+    "source_number": 226,
+    "canonical_event_id": "event-226",
+    "title_kk": "Айқап журналының шыға бастауы",
+    "status": "ready",
+    "asset_id": "qacf96e42"
+  },
+  {
+    "source_number": 227,
+    "canonical_event_id": "event-227",
+    "title_kk": "Доссор мұнай кен орнын игерудің басталуы",
+    "status": "ready",
+    "asset_id": "q4b30e7f3"
+  },
+  {
+    "source_number": 228,
+    "canonical_event_id": "event-228",
+    "title_kk": "Ахмет Байтұрсынұлының Оқу құралының басылуы",
+    "status": "ready",
+    "asset_id": "qe96861a4"
+  },
+  {
+    "source_number": 229,
+    "canonical_event_id": "event-229",
+    "title_kk": "Қазақ газетінің алғашқы санының жарық көруі",
+    "status": "ready",
+    "asset_id": "q879fdb55"
+  },
+  {
+    "source_number": 230,
+    "canonical_event_id": "event-230",
+    "title_kk": "Тыл жұмысына алу туралы патша жарлығы",
+    "status": "ready",
+    "asset_id": "q25d75506"
+  },
+  {
+    "source_number": 231,
+    "canonical_event_id": "event-231",
+    "title_kk": "Жетісу және Қарқара көтерілістері",
+    "status": "ready",
+    "asset_id": "qc40eceb7"
+  },
+  {
+    "source_number": 232,
+    "canonical_event_id": "event-232",
+    "title_kk": "Жетісу қазақтары мен қырғыздарының Қытайға босуы",
+    "status": "ready",
+    "asset_id": "q62464868"
+  },
+  {
+    "source_number": 233,
+    "canonical_event_id": "event-233",
+    "title_kk": "Торғайдағы көтерілістің ұйымдасуы",
+    "status": "ready",
+    "asset_id": "q7dc219"
+  },
+  {
+    "source_number": 237,
+    "canonical_event_id": "event-237",
+    "title_kk": "Бірінші жалпықазақ съезінің Орынборда өтуі",
+    "status": "ready",
+    "asset_id": "q795ba8dd"
+  },
+  {
+    "source_number": 239,
+    "canonical_event_id": "event-239",
+    "title_kk": "Алаш партиясы бағдарламасы жобасының жариялануы",
+    "status": "ready",
+    "asset_id": "qb5ca9c3f"
+  },
+  {
+    "source_number": 240,
+    "canonical_event_id": "event-240",
+    "title_kk": "Түркістан автономиясының Қоқанда жариялануы",
+    "status": "ready",
+    "asset_id": "q540215f0"
+  },
+  {
+    "source_number": 241,
+    "canonical_event_id": "event-241",
+    "title_kk": "Екінші жалпықазақ съезі және Алашорда үкіметі",
+    "status": "ready",
+    "asset_id": "qf2398fa1"
+  },
+  {
+    "source_number": 245,
+    "canonical_event_id": "event-245",
+    "title_kk": "Азамат соғысының Қазақстан аумағын қамтуы",
+    "status": "ready",
+    "asset_id": "q6b177665"
+  },
+  {
+    "source_number": 246,
+    "canonical_event_id": "event-246",
+    "title_kk": "Алашорда үкіметінің Семейде қызметін жандандыруы",
+    "status": "ready",
+    "asset_id": "q94ef016"
+  },
+  {
+    "source_number": 250,
+    "canonical_event_id": "event-250",
+    "title_kk": "Қырғыз атауындағы Қазақ АКСР-ін құру декреті",
+    "status": "ready",
+    "asset_id": "q822cd6da"
+  },
+  {
+    "source_number": 253,
+    "canonical_event_id": "event-253",
+    "title_kk": "Жер-су реформасының қазақ өлкелерінде жүргізілуі",
+    "status": "ready",
+    "asset_id": "q5cd343ed"
+  },
+  {
+    "source_number": 254,
+    "canonical_event_id": "event-254",
+    "title_kk": "Батыс және солтүстік өңірлердегі жаппай ашаршылық",
+    "status": "ready",
+    "asset_id": "qfb0abd9e"
+  },
+  {
+    "source_number": 255,
+    "canonical_event_id": "event-255",
+    "title_kk": "Қазақстанда радиохабар тарату жүйесінің басталуы",
+    "status": "ready",
+    "asset_id": "q9942374f"
+  },
+  {
+    "source_number": 256,
+    "canonical_event_id": "event-256",
+    "title_kk": "Орта Азияның ұлттық-аумақтық межеленуі",
+    "status": "ready",
+    "asset_id": "q3779b100"
+  },
+  {
+    "source_number": 257,
+    "canonical_event_id": "event-257",
+    "title_kk": "Қазақ атауының республикаға ресми қайтарылуы",
+    "status": "ready",
+    "asset_id": "qd5b12ab1"
+  },
+  {
+    "source_number": 258,
+    "canonical_event_id": "event-258",
+    "title_kk": "Республика астанасының Қызылордаға ауыстырылуы",
+    "status": "ready",
+    "asset_id": "q73e8a462"
+  },
+  {
+    "source_number": 259,
+    "canonical_event_id": "event-259",
+    "title_kk": "Әміре Қашаубаевтың Париждегі көрмеде өнер көрсетуі",
+    "status": "ready",
+    "asset_id": "q12201e13"
+  },
+  {
+    "source_number": 260,
+    "canonical_event_id": "event-260",
+    "title_kk": "Алғашқы кәсіби қазақ драма театрының ашылуы",
+    "status": "ready",
+    "asset_id": "qb05797c4"
+  },
+  {
+    "source_number": 262,
+    "canonical_event_id": "event-262",
+    "title_kk": "Ірі бай шаруашылықтарын тәркілеу қаулысының қабылдануы",
+    "status": "ready",
+    "asset_id": "qecc68b26"
+  },
+  {
+    "source_number": 263,
+    "canonical_event_id": "event-263",
+    "title_kk": "Алматыдағы алғашқы жоғары оқу орнының ашылуы",
+    "status": "ready",
+    "asset_id": "q8afe04d7"
+  },
+  {
+    "source_number": 264,
+    "canonical_event_id": "event-264",
+    "title_kk": "Қазақ жазуының латын әліпбиіне ауысуы",
+    "status": "ready",
+    "asset_id": "q29357e88"
+  },
+  {
+    "source_number": 265,
+    "canonical_event_id": "event-265",
+    "title_kk": "Астананың Қызылордадан Алматыға көшірілуі",
+    "status": "ready",
+    "asset_id": "qc76cf839"
+  },
+  {
+    "source_number": 268,
+    "canonical_event_id": "event-268",
+    "title_kk": "Созақтағы кеңестік билікке қарсы көтеріліс",
+    "status": "ready",
+    "asset_id": "qa213654c"
+  },
+  {
+    "source_number": 270,
+    "canonical_event_id": "event-270",
+    "title_kk": "Түрксібтің солтүстік және оңтүстік жолдарының түйісуі",
+    "status": "ready",
+    "asset_id": "qde8258ae"
+  },
+  {
+    "source_number": 271,
+    "canonical_event_id": "event-271",
+    "title_kk": "Күштеп ұжымдастыру кезіндегі қазақ ашаршылығы",
+    "status": "ready",
+    "asset_id": "q7cb9d25f"
+  },
+  {
+    "source_number": 276,
+    "canonical_event_id": "event-276",
+    "title_kk": "Қарағанды еңбекпен түзеу лагерінің ұйымдастырылуы",
+    "status": "ready",
+    "asset_id": "q93cf32d4"
+  },
+  {
+    "source_number": 277,
+    "canonical_event_id": "event-277",
+    "title_kk": "Ашаршылық туралы Бесеудің хатының жазылуы",
+    "status": "ready",
+    "asset_id": "q3206ac85"
+  },
+  {
+    "source_number": 280,
+    "canonical_event_id": "event-280",
+    "title_kk": "Қазақ халық аспаптары оркестрінің құрылуы",
+    "status": "ready",
+    "asset_id": "qcad1998"
+  },
+  {
+    "source_number": 281,
+    "canonical_event_id": "event-281",
+    "title_kk": "Қыз Жібек операсының алғаш сахналануы",
+    "status": "ready",
+    "asset_id": "qaae49349"
+  },
+  {
+    "source_number": 284,
+    "canonical_event_id": "event-284",
+    "title_kk": "Қазақ КСР-інің одақтас республикаға айналуы",
+    "status": "ready",
+    "asset_id": "q858b005c"
+  },
+  {
+    "source_number": 286,
+    "canonical_event_id": "event-286",
+    "title_kk": "Үлкен террор кезіндегі жаппай қуғын-сүргін",
+    "status": "ready",
+    "asset_id": "qc1f9f3be"
+  },
+  {
+    "source_number": 287,
+    "canonical_event_id": "event-287",
+    "title_kk": "Кәрістердің Қиыр Шығыстан күштеп жер аударылуы",
+    "status": "ready",
+    "asset_id": "q60316d6f"
+  },
+  {
+    "source_number": 288,
+    "canonical_event_id": "event-288",
+    "title_kk": "Амангелді көркем фильмінің түсірілуі",
+    "status": "ready",
+    "asset_id": "qfe68e720"
+  },
+  {
+    "source_number": 289,
+    "canonical_event_id": "event-289",
+    "title_kk": "АЛЖИР-ге алғашқы әйелдер мен балалардың жеткізілуі",
+    "status": "ready",
+    "asset_id": "q9ca060d1"
+  },
+  {
+    "source_number": 290,
+    "canonical_event_id": "event-290",
+    "title_kk": "Қазақ жазуының кирилл графикасына ауыстырылуы",
+    "status": "ready",
+    "asset_id": "q3ad7da82"
+  },
+  {
+    "source_number": 292,
+    "canonical_event_id": "event-292",
+    "title_kk": "316-атқыштар дивизиясының Алматыда жасақталуы",
+    "status": "ready",
+    "asset_id": "q7746cde4"
+  },
+  {
+    "source_number": 293,
+    "canonical_event_id": "event-293",
+    "title_kk": "Кәсіпорындар мен халықты Қазақстанға эвакуациялау",
+    "status": "ready",
+    "asset_id": "q157e4795"
+  },
+  {
+    "source_number": 297,
+    "canonical_event_id": "event-297",
+    "title_kk": "Мұхтар Әуезовтің Абай романы бірінші кітабының шығуы",
+    "status": "ready",
+    "asset_id": "q8e5c2e59"
+  },
+  {
+    "source_number": 299,
+    "canonical_event_id": "event-299",
+    "title_kk": "Мәншүк Мәметованың Невель түбіндегі ерлігі мен қазасы",
+    "status": "ready",
+    "asset_id": "qcacb21bb"
+  },
+  {
+    "source_number": 301,
+    "canonical_event_id": "event-301",
+    "title_kk": "Шешендер мен ингуштардың Қазақстанға күштеп көшірілуі",
+    "status": "ready",
+    "asset_id": "q73a151d"
+  },
+  {
+    "source_number": 304,
+    "canonical_event_id": "event-304",
+    "title_kk": "Рақымжан Қошқарбаев пен Григорий Булатовтың ту тігуі",
+    "status": "ready",
+    "asset_id": "qe1e08230"
+  },
+  {
+    "source_number": 305,
+    "canonical_event_id": "event-305",
+    "title_kk": "Германияны жеңудің Қазақстанда жарияланып аталып өтуі",
+    "status": "ready",
+    "asset_id": "q8017fbe1b"
+  },
+  {
+    "source_number": 307,
+    "canonical_event_id": "event-307",
+    "title_kk": "Қазақ КСР Ғылым академиясының құрылуы",
+    "status": "ready",
+    "asset_id": "qbc86ef43"
+  },
+  {
+    "source_number": 308,
+    "canonical_event_id": "event-308",
+    "title_kk": "Семей полигонындағы алғашқы кеңестік атом сынағы",
+    "status": "ready",
+    "asset_id": "c3"
+  },
+  {
+    "source_number": 312,
+    "canonical_event_id": "event-312",
+    "title_kk": "Тың және тыңайған жерлерді игерудің басталуы",
+    "status": "ready",
+    "asset_id": "qd39c4fb8"
+  },
+  {
+    "source_number": 313,
+    "canonical_event_id": "event-313",
+    "title_kk": "Кеңгір лагеріндегі тұтқындар көтерілісі",
+    "status": "ready",
+    "asset_id": "q71d3c969"
+  },
+  {
+    "source_number": 314,
+    "canonical_event_id": "event-314",
+    "title_kk": "Байқоңыр сынақ полигонының негізі қалануы",
+    "status": "ready",
+    "asset_id": "q100b431a"
+  },
+  {
+    "source_number": 316,
+    "canonical_event_id": "event-316",
+    "title_kk": "Әлемдегі алғашқы жасанды жер серігінің ұшырылуы",
+    "status": "ready",
+    "asset_id": "q4c7a367c"
+  },
+  {
+    "source_number": 317,
+    "canonical_event_id": "event-317",
+    "title_kk": "Лайка итінің орбиталық ғарыш сапары",
+    "status": "ready",
+    "asset_id": "qeab1b02d"
+  },
+  {
+    "source_number": 318,
+    "canonical_event_id": "event-318",
+    "title_kk": "Қазақ телевизиясының алғашқы эфирге шығуы",
+    "status": "ready",
+    "asset_id": "q88e929de"
+  },
+  {
+    "source_number": 319,
+    "canonical_event_id": "event-319",
+    "title_kk": "Теміртауда құрылысшылардың наразылығы мен қақтығыстары",
+    "status": "ready",
+    "asset_id": "q2720a38f"
+  },
+  {
+    "source_number": 320,
+    "canonical_event_id": "event-320",
+    "title_kk": "Арал теңізі тартылуының күшеюі",
+    "status": "ready",
+    "asset_id": "qc5581d40"
+  },
+  {
+    "source_number": 321,
+    "canonical_event_id": "event-321",
+    "title_kk": "Теміртау домнасынан алғашқы қазақстандық шойынның алынуы",
+    "status": "ready",
+    "asset_id": "q638f96f1"
+  },
+  {
+    "source_number": 323,
+    "canonical_event_id": "event-323",
+    "title_kk": "Өзен мен Жетібай кен орындарының ашылуы",
+    "status": "ready",
+    "asset_id": "q9ffe8a53"
+  },
+  {
+    "source_number": 325,
+    "canonical_event_id": "event-325",
+    "title_kk": "Юрий Гагариннің алғашқы адам ретінде ғарышқа ұшуы",
+    "status": "ready",
+    "asset_id": "qdc6d7db5"
+  },
+  {
+    "source_number": 327,
+    "canonical_event_id": "event-327",
+    "title_kk": "Есік көлін қиратқан жойқын сел апаты",
+    "status": "ready",
+    "asset_id": "q18dc7117"
+  },
+  {
+    "source_number": 328,
+    "canonical_event_id": "event-328",
+    "title_kk": "Дос-Мұқасан ансамблінің құрылып алғашқы концерт беруі",
+    "status": "ready",
+    "asset_id": "qb713eac8"
+  },
+  {
+    "source_number": 329,
+    "canonical_event_id": "event-329",
+    "title_kk": "Өзен–Атырау мұнай құбырының іске қосылуы",
+    "status": "ready",
+    "asset_id": "q554b6479"
+  },
+  {
+    "source_number": 330,
+    "canonical_event_id": "event-330",
+    "title_kk": "Есік қорғанының қазылып Алтын адамның табылуы",
+    "status": "ready",
+    "asset_id": "d4"
+  },
+  {
+    "source_number": 331,
+    "canonical_event_id": "event-331",
+    "title_kk": "Қыз Жібек көркем фильмінің жарыққа шығуы",
+    "status": "ready",
+    "asset_id": "q91ba57db"
+  },
+  {
+    "source_number": 332,
+    "canonical_event_id": "event-332",
+    "title_kk": "Медеу биіктаулық спорт кешенінің іске қосылуы",
+    "status": "ready",
+    "asset_id": "q2ff1d18c"
+  },
+  {
+    "source_number": 333,
+    "canonical_event_id": "event-333",
+    "title_kk": "Медеу бөгетінің ірі сел ағынын ұстап қалуы",
+    "status": "ready",
+    "asset_id": "qce294b3d"
+  },
+  {
+    "source_number": 334,
+    "canonical_event_id": "event-334",
+    "title_kk": "БН-350 реакторының энергетикалық іске қосылуы",
+    "status": "ready",
+    "asset_id": "q6c60c4ee"
+  },
+  {
+    "source_number": 338,
+    "canonical_event_id": "event-338",
+    "title_kk": "Неміс автономиясы жобасына қарсы Целиноград наразылықтары",
+    "status": "ready",
+    "asset_id": "qe53eabb2"
+  },
+  {
+    "source_number": 339,
+    "canonical_event_id": "event-339",
+    "title_kk": "Теңіз мұнай кен орнының ашылуы",
+    "status": "ready",
+    "asset_id": "q83762563"
+  },
+  {
+    "source_number": 341,
+    "canonical_event_id": "event-341",
+    "title_kk": "Екібастұз МАЭС-1 алғашқы энергоблогының іске қосылуы",
+    "status": "ready",
+    "asset_id": "qbfe518c5"
+  },
+  {
+    "source_number": 343,
+    "canonical_event_id": "event-343",
+    "title_kk": "Теңіздегі Т-37 ұңғымасында ұзақ өрттің болуы",
+    "status": "ready",
+    "asset_id": "qfc540c27"
+  },
+  {
+    "source_number": 345,
+    "canonical_event_id": "event-345",
+    "title_kk": "Желтоқсан көтерілісі және оның күшпен басылуы",
+    "status": "ready",
+    "asset_id": "q38c2ff89"
+  },
+  {
+    "source_number": 346,
+    "canonical_event_id": "event-346",
+    "title_kk": "Наурызды қоғамдық деңгейде мерекелеудің қайта жандануы",
+    "status": "ready",
+    "asset_id": "qd6fa793a"
+  },
+  {
+    "source_number": 348,
+    "canonical_event_id": "event-348",
+    "title_kk": "Невада–Семей антиядролық қозғалысының құрылуы",
+    "status": "ready",
+    "asset_id": "q13696c9c"
+  },
+  {
+    "source_number": 350,
+    "canonical_event_id": "event-350",
+    "title_kk": "Қарағанды көмір бассейні шахтерлерінің ереуілі",
+    "status": "ready",
+    "asset_id": "q4fd85ffe"
+  },
+  {
+    "source_number": 351,
+    "canonical_event_id": "event-351",
+    "title_kk": "Қазақ КСР-інің Тілдер туралы заңының қабылдануы",
+    "status": "ready",
+    "asset_id": "qee0fd9af"
+  },
+  {
+    "source_number": 354,
+    "canonical_event_id": "event-354",
+    "title_kk": "Мемлекеттік егемендік туралы декларацияның қабылдануы",
+    "status": "ready",
+    "asset_id": "qc8b646c2"
+  },
+  {
+    "source_number": 355,
+    "canonical_event_id": "event-355",
+    "title_kk": "Семей ядролық сынақ полигонының ресми жабылуы",
+    "status": "ready",
+    "asset_id": "q66edc073"
+  },
+  {
+    "source_number": 356,
+    "canonical_event_id": "event-356",
+    "title_kk": "Тоқтар Әубәкіровтің алғашқы ғарыш сапары",
+    "status": "ready",
+    "asset_id": "q5253a24"
+  },
+  {
+    "source_number": 357,
+    "canonical_event_id": "event-357",
+    "title_kk": "Тұңғыш бүкілхалықтық президент сайлауының өткізілуі",
+    "status": "ready",
+    "asset_id": "qa35cb3d5"
+  },
+  {
+    "source_number": 359,
+    "canonical_event_id": "event-359",
+    "title_kk": "Қазақстанның мемлекеттік тәуелсіздігі жарияланды",
+    "status": "ready",
+    "asset_id": "e5"
+  },
+  {
+    "source_number": 362,
+    "canonical_event_id": "event-362",
+    "title_kk": "Қазақстан Республикасының Қарулы Күштері құрылды",
+    "status": "ready",
+    "asset_id": "qba72144a"
+  },
+  {
+    "source_number": 364,
+    "canonical_event_id": "event-364",
+    "title_kk": "Мемлекеттік Ту мен Елтаңба бекітілді",
+    "status": "ready",
+    "asset_id": "qf6e107ac"
+  },
+  {
+    "source_number": 365,
+    "canonical_event_id": "event-365",
+    "title_kk": "Дүниежүзі қазақтарының тұңғыш құрылтайы өтті",
+    "status": "ready",
+    "asset_id": "q9518815d"
+  },
+  {
+    "source_number": 370,
+    "canonical_event_id": "event-370",
+    "title_kk": "«Болашақ» халықаралық стипендиясы тағайындалды",
+    "status": "ready",
+    "asset_id": "qac2de1d2"
+  },
+  {
+    "source_number": 371,
+    "canonical_event_id": "event-371",
+    "title_kk": "Ұлттық валюта теңге айналымға енгізілді",
+    "status": "ready",
+    "asset_id": "q4a655b83"
+  },
+  {
+    "source_number": 377,
+    "canonical_event_id": "event-377",
+    "title_kk": "Соңғы стратегиялық ядролық оқтұмсықтар әкетілді",
+    "status": "ready",
+    "asset_id": "qffb235a9"
+  },
+  {
+    "source_number": 379,
+    "canonical_event_id": "event-379",
+    "title_kk": "Референдумда жаңа Конституция қабылданды",
+    "status": "ready",
+    "asset_id": "q3c21290b"
+  },
+  {
+    "source_number": 382,
+    "canonical_event_id": "event-382",
+    "title_kk": "Ақмола Қазақстанның астанасы болды",
+    "status": "ready",
+    "asset_id": "q16c7961e"
+  },
+  {
+    "source_number": 383,
+    "canonical_event_id": "event-383",
+    "title_kk": "Берел қорымындағы жаңа ірі қазбалар басталды",
+    "status": "ready",
+    "asset_id": "qb4ff0fcf"
+  },
+  {
+    "source_number": 386,
+    "canonical_event_id": "event-386",
+    "title_kk": "Аралтөбеден алтын әшекейлі сармат жерлеуі табылды",
+    "status": "ready",
+    "asset_id": "q8fa57ce2"
+  },
+  {
+    "source_number": 389,
+    "canonical_event_id": "event-389",
+    "title_kk": "Қашаған мұнай кен орны ашылды",
+    "status": "ready",
+    "asset_id": "q6a4be9f5"
+  },
+  {
+    "source_number": 396,
+    "canonical_event_id": "event-396",
+    "title_kk": "Таңбалы петроглифтері ЮНЕСКО тізіміне енгізілді",
+    "status": "ready",
+    "asset_id": "qbdd03dcc"
+  },
+  {
+    "source_number": 398,
+    "canonical_event_id": "event-398",
+    "title_kk": "Көкарал бөгетінің құрылысы аяқталды",
+    "status": "ready",
+    "asset_id": "qfa3f312e"
+  },
+  {
+    "source_number": 401,
+    "canonical_event_id": "event-401",
+    "title_kk": "Алғашқы KazSat байланыс спутнигі ұшырылды",
+    "status": "ready",
+    "asset_id": "qd4e59e41"
+  },
+  {
+    "source_number": 402,
+    "canonical_event_id": "event-402",
+    "title_kk": "Орталық Азияның ядролық қарусыз аймақ шарты жасалды",
+    "status": "ready",
+    "asset_id": "q731d17f2"
+  },
+  {
+    "source_number": 40,
+    "canonical_event_id": "event-40",
+    "title_kk": "Тан әскерінің Батыс Түрік билігіне соққы беруі",
+    "status": "candidate"
+  },
+  {
+    "source_number": 58,
+    "canonical_event_id": "event-58",
+    "title_kk": "Саманилік Исмаил ибн Ахмадтың Таразды алуы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 97,
+    "canonical_event_id": "event-97",
+    "title_kk": "Әмір Темірдің Моғолстанға қайталама жорықтары",
+    "status": "candidate"
+  },
+  {
+    "source_number": 108,
+    "canonical_event_id": "event-108",
+    "title_kk": "Әбілқайырдың Сығанақ пен Сыр қалаларын иеленуі",
+    "status": "candidate"
+  },
+  {
+    "source_number": 116,
+    "canonical_event_id": "event-116",
+    "title_kk": "Мұхаммед Шайбанидің қазақ жеріне соңғы жорықтары",
+    "status": "candidate"
+  },
+  {
+    "source_number": 122,
+    "canonical_event_id": "event-122",
+    "title_kk": "Хақназар ханның хандықты қайта нығайтуы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 145,
+    "canonical_event_id": "event-145",
+    "title_kk": "Түркістан мен Ташкенттің жоңғар қолына өтуі",
+    "status": "candidate"
+  },
+  {
+    "source_number": 156,
+    "canonical_event_id": "event-156",
+    "title_kk": "Әбілқайыр ханның Барақ сұлтан қолынан қаза табуы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 159,
+    "canonical_event_id": "event-159",
+    "title_kk": "Қазақ–Цин әскери қақтығыстары",
+    "status": "candidate"
+  },
+  {
+    "source_number": 177,
+    "canonical_event_id": "event-177",
+    "title_kk": "Саржан Қасымұлы бастаған ұлт-азаттық қозғалыс",
+    "status": "candidate"
+  },
+  {
+    "source_number": 179,
+    "canonical_event_id": "event-179",
+    "title_kk": "Бөкей Ордасындағы ірі жәрмеңкенің ашылуы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 207,
+    "canonical_event_id": "event-207",
+    "title_kk": "Қазақ хрестоматиясының жарық көруі",
+    "status": "candidate"
+  },
+  {
+    "source_number": 234,
+    "canonical_event_id": "event-234",
+    "title_kk": "Татыр шайқасы және Торғай қаласын қоршау",
+    "status": "candidate"
+  },
+  {
+    "source_number": 244,
+    "canonical_event_id": "event-244",
+    "title_kk": "Ойыл уәлаяты уақытша үкіметінің құрылуы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 247,
+    "canonical_event_id": "event-247",
+    "title_kk": "Түркістан өлкесіндегі ашаршылық және көмек ұйымдастыру",
+    "status": "candidate"
+  },
+  {
+    "source_number": 252,
+    "canonical_event_id": "event-252",
+    "title_kk": "Жаңа экономикалық саясатқа көшудің басталуы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 279,
+    "canonical_event_id": "event-279",
+    "title_kk": "Қазақ мемлекеттік университетінің ресми ашылуы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 285,
+    "canonical_event_id": "event-285",
+    "title_kk": "Қазақ КСР-інің алғашқы Конституциясының қабылдануы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 295,
+    "canonical_event_id": "event-295",
+    "title_kk": "Еділ бойы немістерінің Қазақстанға депортациялануы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 300,
+    "canonical_event_id": "event-300",
+    "title_kk": "Әлия Молдағұлованың майдандағы ерлігі мен қазасы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 309,
+    "canonical_event_id": "event-309",
+    "title_kk": "Тарихшы Ермұхан Бекмахановтың сотталуы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 326,
+    "canonical_event_id": "event-326",
+    "title_kk": "Жас тұлпар студенттік бірлестігінің пайда болуы",
+    "status": "candidate"
+  },
+  {
+    "source_number": 347,
+    "canonical_event_id": "event-347",
+    "title_kk": "Алаш қайраткерлерін ақтаудың маңызды сот шешімі",
+    "status": "candidate"
+  },
+  {
+    "source_number": 349,
+    "canonical_event_id": "event-349",
+    "title_kk": "Жаңаөзендегі әлеуметтік және этносаралық қақтығыстар",
+    "status": "candidate"
+  },
+  {
+    "source_number": 360,
+    "canonical_event_id": "event-360",
+    "title_kk": "Алматы декларациясы мен ТМД хаттамасы қабылданды",
+    "status": "candidate"
+  },
+  {
+    "source_number": 368,
+    "canonical_event_id": "event-368",
+    "title_kk": "Тәуелсіз Қазақстанның алғашқы Конституциясы қабылданды",
+    "status": "candidate"
+  },
+  {
+    "source_number": 394,
+    "canonical_event_id": "event-394",
+    "title_kk": "Шіліктіде жаңа археологиялық зерттеулер басталды",
+    "status": "candidate"
+  }
+]

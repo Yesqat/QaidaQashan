@@ -1,0 +1,39 @@
+Use case: photorealistic-natural. Output: immersive VR skybox texture, latitude-longitude projection. EXACTLY TWICE AS WIDE AS TALL. 
+Create a highly detailed, immersive historical environment for QaidaQashan, a location-and-year guessing game about the history of Kazakhstan.
+
+Deliver a genuine full-sphere 360-degree by 180-degree equirectangular panorama in a 2:1 aspect ratio, constructed around one consistent stationary camera viewpoint approximately 1.65 metres above the ground. It must work as a coherent environment when viewed from inside a sphere.
+
+Use the following scene brief as the source of the setting, period, people, architecture, landscape, materials and actions:
+
+Алматыдағы тәуелсіздік кезеңі, 1991 жыл — №359
+
+Excel оқиғасы: **«Қазақстанның мемлекеттік тәуелсіздігі жарияланды».** Күні: 1991 жылғы 16 желтоқсан.
+
+Көркем шешім: Алматыдағы сол кезеңнің азаматтық ортасы, мемлекеттік ғимараттар маңындағы қала кеңістігі және тәуелсіздік туралы жаңалықты естіген тұрғындар.
+
+Алдыңғы планда қысқы киімдегі адамдар, жүн пальто, қолғап, кезеңге сай фотоаппарат немесе журналистің микрофоны көрінсін. Ортаңғы планда табиғи шағын топтар: әңгімелесіп тұрған тұрғындар, жаңалықты талқылаған жастар, жұмыс істеп тұрған журналист.
+
+Көшенің беті, ағаштар, фасадтар және көлік сол кезеңге сәйкес жасалсын. Алматыға тән қысқы жарық пен қала атмосферасы сезілсін. Тау көрінісі қолданылса, ол камераның географиясына қисынды болсын.
+
+Көріністі кейін салынған монументтермен, заманауи биік ғимараттармен және бүгінгі көшелермен толтырма. 1992 жылы қабылданған мемлекеттік туды 1991 жылғы осы сахнаға қоспа. Дайын жауапты ашатын үлкен күн-ай жазуы немесе іс-шара баннері болмасын.
+
+Бұл көше композициясын нақты құжатталған митинг немесе заң қабылдау рәсімінің дәл көрінісі деп мәлімдеме. Нәтижеде тарихи факт Excel бойынша түсіндірілсін, ал сурет көркем реконструкция ретінде белгіленсін.
+
+
+
+Make the environment convincing in every viewing direction. Plan the front, left, right and rear sectors as parts of the same physical world. Include a complete, believable zenith and nadir. The left and right image boundaries must connect naturally, with consistent geometry, terrain, clouds, objects, lighting and shadows.
+
+Use realistic human scale, natural anatomy, plausible animal anatomy, physically credible materials and restrained photographic colour. Show meaningful foreground texture, a readable middle-ground historical activity and geographically appropriate background features.
+
+Render fine details in worn leather, felt, woven cloth, timber, dull metal, stone, earth and dust only where those materials belong to this scene. Keep people engaged in natural actions rather than posing for the camera. Preserve clear visual clues that help a player infer the place and period.
+
+Use one coherent lighting setup and believable atmospheric depth. Keep useful environmental detail visible across the panorama. Avoid excessive depth-of-field blur, exaggerated HDR, heavy fog, decorative lens flare, fantasy spectacle and artificial plastic surfaces.
+
+Do not include user-interface elements, logos, buttons, clocks, maps, watermarks, captions, readable place names, event titles or dates that reveal the answer. Do not create a collage, a mirrored landscape, repeated people or animals, disconnected architecture, a visible wraparound seam, broken limbs, floating objects or unexplained modern objects.
+
+The result is an artistic historical reconstruction, not an archival photograph or a claim that every depicted detail is documented. Follow the scene-specific emotional tone carefully.
+
+If the available generator cannot directly produce a geometrically coherent full panorama, do not label an ordinary wide image as a completed 360-degree asset. Record the limitation and use an appropriate supported panorama workflow before accepting the asset.
+
+
+Output format true 2:1 HDRI spherical latitude-longitude photography. Level horizon in the middle. IMPORTANT: all people and groups are at least 5-7 meters away from camera, visible IN FULL from hats through coats and legs down to dark boots casting long shadows. Make full-length whole body figures with visible legs and feet. Many clearly Kazakh people with natural expressive faces, winter coats. Ground is fully cleared dry stone pavement near the people and camera. Little patches of snow only in the park trees. Soft sunny winter air, pale distant mountains. At center reporter using a wired microphone interviewing a young Kazakh couple in front of a grand 1980s government building in Almaty. No flags, no emblems, no text. No objects cut off. At left and right borders plain open view down a distant tree-lined boulevard for easy stitching.

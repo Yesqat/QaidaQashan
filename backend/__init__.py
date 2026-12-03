@@ -1,0 +1,1 @@
+"""QaidaQashan game server."""

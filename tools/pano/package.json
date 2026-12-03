@@ -1,0 +1,1 @@
+{"name":"qaidaqashan-pano","private":true,"type":"module","scripts":{"export":"node export.js","inspect":"node inspect.js"},"dependencies":{"sharp":"0.35.6"}}

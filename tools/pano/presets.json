@@ -1,0 +1,29 @@
+{
+  "a1": {
+    "overlap": 0, "horizon": 0.487, "slope": 1,
+    "top": {"center": [0.51, 0.083], "radius": [0.083, 0.076], "degrees": 20},
+    "bottom": {"center": [0.671, 0.837], "radius": [0.106, 0.106], "degrees": 24}
+  },
+  "b2": {
+    "overlap": 0, "horizon": 0.49, "slope": 1.1, "floor": 0.094, "floorSector": [0.706, 0.202, 0.099],
+    "top": {"center": [0.32, 0.104], "radius": [0.09, 0.09], "degrees": 16},
+    "bottom": {"center": [0.989, 0.786], "radius": [0.105, 0.148], "degrees": 29}
+  },
+  "c3": {
+    "overlap": 0, "horizon": 0.472, "slope": 1.1,
+    "table": {"center": 0.454, "halfWidth": 0.154},
+    "top": {"center": [0.345, 0.141], "radius": [0.127, 0.125], "degrees": 20},
+    "bottom": {"center": [0.867, 0.845], "radius": [0.115, 0.12], "degrees": 36}
+  },
+  "d4": {
+    "overlap": 0, "horizon": 0.465, "slope": 1.1, "floor": 0.068,
+    "top": {"center": [0.55, 0.124], "radius": [0.089, 0.09], "degrees": 20},
+    "bottom": {"center": [0.54, 0.858], "radius": [0.115, 0.083], "degrees": 26}
+  },
+  "e5": {
+    "overlap": 0, "horizon": 0.501, "slope": 1.13,
+    "facade": {"left": 0.46, "right": 0.733, "center": 0.55},
+    "top": {"center": [0.623, 0.135], "radius": [0.102, 0.114], "degrees": 16},
+    "bottom": {"center": [0.585, 0.874], "radius": [0.101, 0.08], "degrees": 20}
+  }
+}
