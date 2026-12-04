@@ -27,7 +27,31 @@ def profiles(db):
             record(db, token, token, saved, result, None)
 
 
-MIGRATIONS = [profiles]
+def accounts(db):
+    # A registered player owns one profile key. Anonymous profiles keep working unchanged.
+    db.execute("""CREATE TABLE users (
+        id INTEGER PRIMARY KEY, handle TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+        password TEXT NOT NULL, profile TEXT NOT NULL UNIQUE, created REAL NOT NULL
+    )""")
+    db.execute("""CREATE TABLE logins (
+        token_hash TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES users(id), expires REAL NOT NULL
+    )""")
+    # Two-player rooms. The shared snapshot is written when the second player joins.
+    db.execute("""CREATE TABLE rooms (
+        code TEXT PRIMARY KEY, host INTEGER NOT NULL REFERENCES users(id),
+        guest INTEGER REFERENCES users(id), created REAL NOT NULL, data TEXT
+    )""")
+
+
+def sign_in_methods(db):
+    # Accounts now sign in with an e-mail address or Google. Earlier username accounts keep working.
+    db.execute("ALTER TABLE users ADD COLUMN email TEXT")
+    db.execute("ALTER TABLE users ADD COLUMN google TEXT")
+    db.execute("CREATE UNIQUE INDEX users_email ON users(email) WHERE email IS NOT NULL")
+    db.execute("CREATE UNIQUE INDEX users_google ON users(google) WHERE google IS NOT NULL")
+
+
+MIGRATIONS = [profiles, accounts, sign_in_methods]
 
 
 def migrate(db):

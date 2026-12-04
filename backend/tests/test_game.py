@@ -1,4 +1,5 @@
 import tempfile
+from datetime import datetime
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -133,7 +134,9 @@ class APITest(unittest.TestCase):
         self.action("next", code=409)
         self.action("ready", number=2, code=409)
         answer = self.correct(self.action("ready"))
-        for invalid in ({"year": 551}, {"year": 2007}, {"year": 1888.5}, {"year": None},
+        # 5001 BC and next year are outside the range. Astronomical years: 1 BC is 0.
+        future = datetime.now(main.DAILY_ZONE).year + 1
+        for invalid in ({"year": -5000}, {"year": future}, {"year": 1888.5}, {"year": None},
                         {"point": {"lat": 91, "lng": 45}}, {"point": {"lat": 43, "lng": -181}},
                         {"round_score": 5000}):
             self.action("submit", dict(answer, **invalid), code=422)

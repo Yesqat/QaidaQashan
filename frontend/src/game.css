@@ -54,7 +54,7 @@
 .sphere-tools button:last-child {border-top:1px solid #ffffff42}
 .dock-wrap {
   position:absolute;bottom:max(26px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
-  width:min(1010px,94%);pointer-events:none
+  width:min(1440px,94%);pointer-events:none
 }
 .art-label {display:table;margin:auto auto 10px 0;padding:5px 11px;font-size:12px;border-radius:9px}
 .play-warning,.tile-error {color:#7e3019;background:#fff1df;display:flex;align-items:center;gap:12px;border-radius:10px;padding:0 10px;font-size:14px}
@@ -77,6 +77,13 @@
   font-size:20px;color:inherit;text-align:center;min-height:44px;
 }
 .year-number input:focus-visible {outline-offset:0}
+.year-picker .year-era {
+  padding:0 10px;border:1px solid var(--trim);border-radius:12px;background:white;
+  font-size:13px;color:var(--muted);white-space:nowrap
+}
+.year-picker .year-era[aria-pressed=true] {background:var(--ink);border-color:var(--ink);color:white}
+/* The scale ends with "5000 б.з.д." on narrow screens, so the centered "Жыл" caption would overlap it. */
+@media(max-width:970px){.year-picker .year-scale::after {content:none}}
 .year-error {
   position:absolute;bottom:100%;margin-bottom:24px;padding:8px 12px;
   background:#fff1df;color:#7e3019;border-radius:10px

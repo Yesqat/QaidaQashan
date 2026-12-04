@@ -1,14 +1,16 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { request, action, type Game, type Info, type Mode, type Start, type Filters } from './api'
+import { request, action, type Game, type Info, type Mode, type Start, type Filters, type User } from './api'
 import './global.css'
 import './game.css'
 import './learn.css'
+import './social.css'
 import Home, { Brand } from './Home'
 
 const Round = lazy(() => import('./Round'))
 const Results = lazy(() => import('./Results'))
 const Library = lazy(() => import('./Library'))
+const Duel = lazy(() => import('./Duel'))
 
 function Loading() {
   return <main className="qq-wait" role="status"><Brand/>Жүктелуде…</main>
@@ -25,6 +27,7 @@ class Boundary extends Component<{children:ReactNode}, {failed:boolean}> {
 function App() {
   const [game, setGame] = useState<Game|null>(null)
   const [info, setInfo] = useState<Info>()
+  const [user, setUser] = useState<User|null>(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [page, setPage] = useState(location.hash.slice(1))
@@ -57,8 +60,10 @@ function App() {
   }
   function resume(target?:string) {
     return run(async () => {
-      const [settings, current] = await Promise.all([request<Info>('info'), request<Game|null>('game')])
+      const [settings, current, account] = await Promise.all([
+        request<Info>('info'), request<Game|null>('game'), request<User|null>('me')])
       setInfo(settings)
+      setUser(account)
       if (!location.hash && current?.status==='game_summary') {
         try { if (localStorage.getItem('qq-dismissed')===current.game_id) return null } catch {}
       }
@@ -85,8 +90,18 @@ function App() {
   }, [])
   const unfinished = game && game.status!=='game_summary' &&
     !(game.status==='round_result' && game.round===game.round_count)
+  // Logging in or out switches the profile, so reload the active game for it.
+  function signIn(account:User|null) {
+    setUser(account)
+    void resume()
+  }
+  async function signOut() {
+    try { await request('auth/logout',{}) } catch {}
+    signIn(null)
+  }
   const start:Start = options => {
-    if (unfinished && game.mode!=='daily' &&
+    // Daily and two-player games can be resumed later, so leaving them needs no warning.
+    if (unfinished && game.mode!=='daily' && game.mode!=='duel' &&
       !window.confirm('Ағымдағы ойын аяқталмады. Жаңа ойынды бастасаңыз, тек аяқталған раундтардың нәтижесі сақталады. Жалғастырасыз ба?')) return
     setMode(options.mode)
     void run(()=>request<Game>('game', options),'game')
@@ -94,8 +109,11 @@ function App() {
   if (!info && busy) return <Loading/>
   const shared = {busy, error, onRetry:()=>resume(page), onStart:start, go}
   if (info && /^(catalog|progress)(\/|$)/.test(page))
-    return <Library key={page} page={page} info={info} search={search} setSearch={setSearch} {...shared}/>
+    return <Library key={page} page={page} info={info} search={search} setSearch={setSearch} user={user} {...shared}/>
+  if (/^duel(\/|$)/.test(page))
+    return <Duel page={page} user={user} onUser={signIn} google={info?.google_client_id} {...shared}/>
   if (page!=='game' || !game) return <Home {...shared} info={info} mode={mode} setMode={setMode}
+    user={user} onUser={signIn} onLogout={signOut}
     filters={filters} setFilters={setFilters} current={unfinished || game?.status==='round_result'?game:null}
     resume={()=>resume('game')}/>
   if (game.status === 'round_result' || game.status === 'game_summary')

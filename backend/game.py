@@ -141,6 +141,8 @@ def public_state(game, now):
                                   "draft", "results", "deadline")}
     state.update(mode=game.get("mode", "classic"), round_count=len(game["events"]),
                  daily_key=game.get("daily_key"), filters=game.get("filters", {}))
+    if game.get("duel"):
+        state["duel"] = game["duel"]
     state["asset"] = catalog.asset(current(game))
     if state["mode"] == "practice":
         keys = ("id", "description_kk", "supports", "yaw", "pitch", "importance", "basis")

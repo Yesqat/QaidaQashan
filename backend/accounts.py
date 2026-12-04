@@ -1,0 +1,143 @@
+"""Registered players and their login sessions. Passwords are hashed with scrypt.
+
+Players register with a name, an e-mail address and a password, or with Google.
+Accounts created earlier with a username can still log in with it.
+"""
+import hashlib
+import hmac
+import json
+import re
+import secrets
+import urllib.error
+import urllib.parse
+import urllib.request
+
+EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+SCRYPT = dict(n=2**14, r=8, p=1, dklen=32)
+GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
+GOOGLE_TOKENINFO = "https://oauth2.googleapis.com/tokeninfo"
+
+
+class AccountError(Exception):
+    """A rejected registration or login, with a message for the player."""
+
+
+def digest(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def hash_password(password, salt=None):
+    salt = salt or secrets.token_bytes(16)
+    key = hashlib.scrypt(password.encode(), salt=salt, **SCRYPT)
+    return f"scrypt${salt.hex()}${key.hex()}"
+
+
+def check_password(password, stored):
+    _, salt, key = stored.split("$")
+    return hmac.compare_digest(hash_password(password, bytes.fromhex(salt)).split("$")[2], key)
+
+
+def public(row):
+    return dict(id=row[0], name=row[1])
+
+
+def clean_name(name):
+    name = " ".join(name.split())
+    if not 2 <= len(name) <= 40 or not any(c.isalpha() for c in name):
+        raise AccountError("Атыңызды жазыңыз: 2–40 таңба.")
+    return name
+
+
+def clean_email(email):
+    email = email.strip().lower()
+    if len(email) > 254 or not EMAIL.fullmatch(email):
+        raise AccountError("Эл. пошта мекенжайын тексеріңіз.")
+    return email
+
+
+def own_profile(db, profile):
+    """Adopt the caller's anonymous profile unless an account already owns it."""
+    if not profile or db.execute("SELECT 1 FROM users WHERE profile=?", (profile,)).fetchone():
+        return secrets.token_hex(32)
+    return profile
+
+
+def create(db, handle, name, email, password, google, profile, now):
+    cursor = db.execute(
+        "INSERT INTO users(handle,name,password,profile,created,email,google) VALUES (?,?,?,?,?,?,?)",
+        (handle, name, password, profile, now, email, google))
+    return dict(id=cursor.lastrowid, name=name)
+
+
+def register(db, name, email, password, profile, now):
+    name, email = clean_name(name), clean_email(email)
+    if not 6 <= len(password) <= 128:
+        raise AccountError("Құпиясөз кемінде 6 таңбадан тұруы керек.")
+    if db.execute("SELECT 1 FROM users WHERE email=?", (email,)).fetchone():
+        raise AccountError("Бұл эл. поштамен аккаунт бар. «Кіру» бөлімін ашыңыз.")
+    # Old usernames cannot contain "@", so an e-mail handle never collides with them.
+    return create(db, email, name, email, hash_password(password), None, own_profile(db, profile), now)
+
+
+def login(db, key, password):
+    key = key.strip()
+    row = (db.execute("SELECT id,name,password FROM users WHERE email=?", (key.lower(),)) if "@" in key
+           else db.execute("SELECT id,name,password FROM users WHERE handle=?", (key.casefold(),))).fetchone()
+    if row and not row[2]:
+        raise AccountError("Бұл аккаунт Google арқылы ашылған. «Google арқылы кіру» батырмасын басыңыз.")
+    if not row or not check_password(password, row[2]):
+        raise AccountError("Эл. пошта немесе құпиясөз қате.")
+    return public(row)
+
+
+def google_claims(token, client_id, now):
+    """Ask Google to verify an ID token from the Sign in with Google button."""
+    url = GOOGLE_TOKENINFO + "?" + urllib.parse.urlencode({"id_token": token})
+    try:
+        with urllib.request.urlopen(url, timeout=10) as response:
+            claims = json.load(response)
+    except urllib.error.HTTPError:
+        raise AccountError("Google арқылы кіру расталмады. Қайта көріңіз.")
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        raise AccountError("Google-мен байланыс болмады. Интернетті тексеріп, қайта көріңіз.")
+    if (claims.get("aud") != client_id or claims.get("iss") not in GOOGLE_ISSUERS
+            or not claims.get("sub") or float(claims.get("exp", 0)) < now):
+        raise AccountError("Google арқылы кіру расталмады. Қайта көріңіз.")
+    return claims
+
+
+def google(db, claims, profile, now):
+    """Log in with Google, linking an account with the same verified e-mail, or create one."""
+    sub = claims["sub"]
+    row = db.execute("SELECT id,name FROM users WHERE google=?", (sub,)).fetchone()
+    if row:
+        return public(row)
+    verified = claims.get("email_verified") in (True, "true")
+    email = (claims.get("email") or "").strip().lower() if verified else ""
+    if email:
+        row = db.execute("SELECT id,name FROM users WHERE email=?", (email,)).fetchone()
+        if row:
+            db.execute("UPDATE users SET google=? WHERE id=?", (sub, row[0]))
+            return public(row)
+    name = " ".join((claims.get("name") or email.split("@")[0] or "Ойыншы").split())[:40]
+    # An empty password means this account signs in only with Google.
+    return create(db, "google:" + sub, name, email or None, "", sub, own_profile(db, profile), now)
+
+
+def open_session(db, user_id, expires):
+    token = secrets.token_urlsafe(32)
+    db.execute("INSERT INTO logins VALUES (?,?,?)", (digest(token), user_id, expires))
+    return token
+
+
+def close_session(db, token):
+    db.execute("DELETE FROM logins WHERE token_hash=?", (digest(token),))
+
+
+def current(db, token, now):
+    """The logged-in player for a session token, with their private profile key."""
+    if not token:
+        return None
+    row = db.execute("""SELECT u.id, u.name, u.profile FROM logins l JOIN users u ON u.id=l.user
+                        WHERE l.token_hash=? AND l.expires>?""", (digest(token), now)).fetchone()
+    return dict(id=row[0], name=row[1], profile=row[2]) if row else None

@@ -1,6 +1,6 @@
 import { lazy, useEffect, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, ChartColumn, MapPin, RotateCcw, Search } from 'lucide-react'
-import { formatScore, request, type Card, type Facts, type Filters, type Info, type Progress, type Start } from './api'
+import { formatScore, request, type Card, type Facts, type Filters, type Info, type Progress, type Start, type User } from './api'
 import { Brand, FilterFields, matches } from './Home'
 
 const EventDetail = lazy(()=>import('./Results').then(m=>({default:m.EventDetail})))
@@ -15,6 +15,7 @@ type Props = {
   onRetry:()=>void
   search:SearchOptions
   setSearch:(next:SearchOptions)=>void
+  user?:User|null
 }
 const difficulty = {easy:'Жеңіл',medium:'Орташа',hard:'Күрделі'}
 
@@ -66,13 +67,14 @@ function Catalog({info,search,setSearch,cards,go}:Props & {cards:Card[]}) {
   </>
 }
 
-function Records({progress,go,busy,onStart,info}:Props & {progress:Progress}) {
+function Records({progress,go,busy,onStart,info,user}:Props & {progress:Progress}) {
   const [weak,setWeak] = useState(false)
   const rows = weak ? [...progress.events].sort((a,b)=>a.last_score-b.last_score) : progress.events
   const played = rows.filter(c=>c.available).length
   return <div className="records">
     <h1>Жеке прогресс</h1>
-    <p>Нәтижелер осы браузердегі анонимді профиліңізге сақталады.</p>
+    <p>{user ? `Нәтижелер «${user.name}» аккаунтыңызға сақталады. Кез келген құрылғыдан кіріп көре аласыз.`
+      : 'Нәтижелер осы браузердегі анонимді профиліңізге сақталады.'}</p>
     {!rows.length ? <div className="records-empty">
       <ChartColumn/><p>Алғашқы раундтан кейін мұнда нәтижеңіз бен қайта жаттығуға болатын оқиғалар көрсетіледі.</p>
       <button className="qq-primary" onClick={()=>go('home')}>Ойынға өту<ArrowRight/></button>
