@@ -85,10 +85,11 @@ try {
        assert.equal((await state()).deadline,current.deadline)
        assert.equal(await input.inputValue(),'1950')
        assert.ok(await submit.isEnabled())
-       await input.fill('2007')
+       const year=new Date().getFullYear()
+       await input.fill(String(year+1))
        assert.ok(await submit.isDisabled())
        await $('input[type=range]').press('End')
-       assert.equal(await input.inputValue(),'2006')
+       assert.equal(await input.inputValue(),String(year))
      }
      await input.fill('1969')
      await click(submit)

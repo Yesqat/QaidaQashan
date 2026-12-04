@@ -4,7 +4,7 @@ import { action, request, type Clue, type Draft, type Game, type Point } from '.
 import { Brand } from './Home'
 import { PanoramaViewer } from './PanoramaViewer'
 import { GuessMap } from './GuessMap'
-import { YearPicker, parseYear } from './YearPicker'
+import { YearPicker, parseYear, yearText } from './YearPicker'
 
 function Timer({seconds}:{seconds:number}) {
   const m = Math.floor(seconds/60).toString().padStart(2,'0')
@@ -50,7 +50,7 @@ export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=
   const [focus,setFocus] = useState<Clue>()
   const [phase, setPhase] = useState<Phase>('loading')
   const [mapOpen,setMapOpen] = useState(false)
-  const [text,setText] = useState(game.draft.year?.toString()??'')
+  const [text,setText] = useState(yearText(game.draft.year))
   const [draft,setDraft] = useState(game.draft)
   const [failed,setFailed] = useState(false)
   const [seconds,setSeconds] = useState(()=>game.deadline ? Math.max(0,Math.ceil(game.deadline-game.server_time)) : game.round_seconds)
@@ -141,7 +141,7 @@ export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=
         <button className="map-open" onClick={()=>setMapOpen(true)}>
           {draft.point ? <><MapPin/>Орынды өзгерту</> : <><Map/>Картаны ашу</>}
         </button>
-        <button className="qq-primary" disabled={!draft.point || !parseYear(text)} onClick={()=>sync('submit')}>
+        <button className="qq-primary" disabled={!draft.point || parseYear(text)===null} onClick={()=>sync('submit')}>
           {phase==='submitting'?'Жіберілуде…':'Жауап беру'}<ArrowRight/>
         </button>
       </fieldset>

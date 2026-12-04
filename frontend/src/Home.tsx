@@ -1,6 +1,8 @@
-import { useRef } from 'react'
-import { ArrowRight, CircleHelp, MapPin, Rotate3D, Trophy, X, RefreshCcw, BookOpen, ChartColumn, SlidersHorizontal, Play } from 'lucide-react'
-import { dateLabel, lightMode, modeName, type Facets, type Filters, type Game, type Info, type Mode, type Start } from './api'
+import { useRef, useState } from 'react'
+import { ArrowRight, CircleHelp, MapPin, Rotate3D, Trophy, X, RefreshCcw, BookOpen, ChartColumn, SlidersHorizontal, Play, Lock, UserRound, TriangleAlert } from 'lucide-react'
+import { dateLabel, lightMode, maxYear, modeName, type Facets, type Filters, type Game, type Info, type Mode, type Start, type User } from './api'
+import { AccountDialog } from './Account'
+import { Notice, noticeSeen } from './Notice'
 
 export function Brand() {
   return <span className="qq-brand"><img src="/mark.svg" alt="" />QaidaQashan</span>
@@ -19,6 +21,9 @@ type HomeProps = {
   current: Game|null
   resume: ()=>void
   go: (page:string)=>void
+  user: User|null
+  onUser: (user:User)=>void
+  onLogout: ()=>void
 }
 
 const facetNames = {era:'Кезең',topic:'Тақырып',region:'Өңір'}
@@ -39,20 +44,27 @@ export function FilterFields({filters, setFilters, info}:Pick<HomeProps,'filters
   </div>
 }
 
-export function Home({onStart, info, busy, error, onRetry, mode, setMode, filters, setFilters, current, resume, go}: HomeProps) {
+const duelReason = '«Екеуара» режимі тіркелген ойыншыларға ашылады. Тіркеліңіз немесе аккаунтыңызға кіріңіз.'
+
+export function Home({onStart, info, busy, error, onRetry, mode, setMode, filters, setFilters, current, resume, go, user, onUser, onLogout}: HomeProps) {
   const help = useRef<HTMLDialogElement>(null)
   const options = useRef<HTMLDialogElement>(null)
+  const [notice,setNotice] = useState(()=>!noticeSeen())
+  // null keeps the account dialog closed. A reason means it opened from the two-player mode.
+  const [account,setAccount] = useState<{reason?:string}|null>(null)
   const readyCount = info?.ready_count ?? 0
-  const filterCount = mode==='daily' ? 0 : keys.filter(key=>!!filters[key]).length
+  const filterCount = mode==='daily' || mode==='duel' ? 0 : keys.filter(key=>!!filters[key]).length
   const count = filterCount
     ? info?.filters.reduce((sum,group)=>sum+(matches(group,filters)?group.count:0),0)??0
     : readyCount
   const required = mode==='practice' ? 1 : 5
+  const duel = mode==='duel'
   const unavailable = mode==='daily' ? !info?.daily_available : count < required
   const issue = `Бұл режимге кемінде ${required} оқиға қажет. ${filterCount?'Сүзгіге сай':'Жинақта'} ${count} оқиға бар.`
   const nav = <>
     <button onClick={()=>go('catalog')} disabled={!info}><BookOpen/>Каталог</button>
     <button onClick={()=>go('progress')} disabled={!info}><ChartColumn/>Жеке прогресс</button>
+    <button className="account-btn" onClick={()=>setAccount({})}><UserRound/><span className="account-name">{user ? user.name : 'Кіру'}</span></button>
   </>
   return <main className="home">
     <div className="steppe" aria-hidden="true" />
@@ -66,27 +78,32 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
     <section className="welcome">
       <div className="eyebrow"><span className="flourish" aria-hidden="true"/>
         {mode==='practice'?'Таймерсіз': '5 раунд'} <b>·</b>
-        {mode==='daily' && info ? dateLabel(info.daily_key) : 'Қазақстан тарихы'}
+        {mode==='daily' && info ? dateLabel(info.daily_key) : duel ? 'Екі ойыншы' : 'Қазақстан тарихы'}
       </div>
       <h1>Тарихтың ішінде тұрсыз.<span>Қайда? <em>Қашан?</em></span></h1>
       <p>360° көріністі зерттеңіз. Бейнеленген жер<br className="desktop-break"/> мен оқиға жылын табыңыз.</p>
       <div className="mode-select" role="group" aria-label="Ойын режимі">
-        {(['classic','practice','daily'] as const).map(key=>
+        {(['classic','practice','daily','duel'] as const).map(key=>
           <button key={key} aria-pressed={key===mode} onClick={()=>setMode(key)}>
-            {key==='classic'?'Классика':modeName[key]}
+            {key==='classic'?'Классика':key==='duel'?'Екеуара':modeName[key]}
+            {key==='duel' && !user && <Lock className="mode-lock" aria-label="тіркелу керек"/>}
           </button>)}
       </div>
       <div className="home-cta">
-        <button className="begin" onClick={()=>onStart({mode,...(filterCount?filters:{})})} disabled={busy || unavailable}>
-          {busy?'Жүктелуде…': mode==='classic'?'Ойынды бастау':mode==='practice'?'Жаттығуды бастау':'Тапсырманы ашу'}
+        <button className="begin" disabled={busy || unavailable} onClick={()=>duel
+          ? user ? go('duel') : setAccount({reason:duelReason})
+          : onStart({mode,...(filterCount?filters:{})})}>
+          {busy?'Жүктелуде…': mode==='classic'?'Ойынды бастау':mode==='practice'?'Жаттығуды бастау'
+            :duel?(user?'Бөлмеге өту':'Тіркеліп ойнау'):'Тапсырманы ашу'}
           <ArrowRight size={22}/>
         </button>
-        {mode!=='daily' && <button className="filter-btn" aria-label="Сүзгілер" onClick={()=>options.current?.showModal()}>
+        {mode!=='daily' && !duel && <button className="filter-btn" aria-label="Сүзгілер" onClick={()=>options.current?.showModal()}>
           <SlidersHorizontal/><span>Сүзгілер</span>{filterCount>0 && <b>{filterCount}</b>}
         </button>}
       </div>
       {mode==='daily' && <small>Бүгін барлық ойыншыға бірдей бес оқиға беріледі.</small>}
       {mode==='practice' && <small>Бір көріністі асықпай қарап, белгілерге қатысты көмек алыңыз.</small>}
+      {duel && <small>Екі ойыншыға бірдей бес оқиға беріледі. Әрқайсыңыз өз құрылғыңызда ойнайсыз.</small>}
       {current && <div className="resume">
         <button disabled={busy} onClick={resume}><Play size={16}/>
           {current.status==='round_result'?'Нәтижеге оралу':'Ойынды жалғастыру'}
@@ -100,8 +117,8 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
       </div>}
     </section>
     <nav className="mobile-nav">{nav}</nav>
-    <div className="time-rule" aria-label="Ойын жылдары 552 мен 2006 аралығында">
-      <span>552</span><i aria-hidden="true"/><span>2006</span>
+    <div className="time-rule" aria-label={`Ойын жылдары б.з.д. 5000 жыл мен ${maxYear()} жыл аралығында`}>
+      <span>5000 б.з.д.</span><i aria-hidden="true"/><span>{maxYear()}</span>
     </div>
     <dialog ref={help} className="instructions" aria-labelledby="help-title"
       onClick={e=>{if(e.target===help.current) help.current?.close()}}>
@@ -116,6 +133,9 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
           <label className="light-mode"><input type="checkbox" defaultChecked={lightMode()} onChange={e=>{
             try { localStorage.setItem('qq-light',e.target.checked?'1':'0') } catch {}
           }}/>Панораманың жеңіл нұсқасын пайдалану</label>
+          <button className="notice-link" onClick={()=>{help.current?.close(); setNotice(true)}}>
+            <TriangleAlert/>Суреттер туралы ескерту және кері байланыс
+          </button>
         </footer>
       </div>
     </dialog>
@@ -130,6 +150,15 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
         </footer>
       </div>
     </dialog>
+    <AccountDialog open={!!account} user={user} reason={account?.reason} google={info?.google_client_id} onClose={()=>setAccount(null)}
+      onUser={next=>{
+        const toDuel = !!account?.reason
+        setAccount(null)
+        onUser(next)
+        if (toDuel) go('duel')
+      }}
+      onLogout={()=>{setAccount(null); onLogout()}}/>
+    <Notice open={notice} onClose={()=>setNotice(false)}/>
   </main>
 }
 export default Home

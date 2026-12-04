@@ -1,6 +1,6 @@
 # QaidaQashan
 
-QaidaQashan is a Kazakh-language browser game about the history of Kazakhstan. Explore a 360° scene, mark a location on the map, and choose a year from **552 to 2006**. After you submit, compare your guess with the historical record and revisit the details that help identify the place, period, and event.
+QaidaQashan is a Kazakh-language browser game about the history of Kazakhstan. Explore a 360° scene, mark a location on the map, and choose a year from **5000 BC to the current year**. Select **б.з.д.** next to the year field for years before the Common Era. After you submit, compare your guess with the historical record and revisit the details that help identify the place, period, and event.
 
 The collection includes **200 distinct events**, each with a reviewed panorama and five visual clues. You can play without an account, an API key, or the original Excel workbook. All images are generated in advance.
 
@@ -52,6 +52,11 @@ For live development, keep FastAPI running on port 8000 and run `npm --prefix fr
 | Күндік тапсырма · Daily challenge | Play the same five events in the same order as other players that day. Return to resume your attempt or view its result. |
 | Каталог · Catalog | Search and filter events, read the source notes, and revisit a panorama. |
 | Жеке прогресс · Progress | See your latest score, best score, and attempt count for each event. Choose one to practice again. |
+| Екеуара · Two players | Requires an account. One player opens a room and shares its six-character code or link. When a second registered player joins on another device, both play the same five events with their own timers and see each other's round scores and the winner. |
+
+Select **Кіру** to register with your name, e-mail address and password, or continue with Google. Log in later with the same e-mail address or Google account. Accounts created earlier with a username can still log in with it. Registration keeps the anonymous progress and active game of that browser. After logging in, progress is available on any device. Passwords are hashed with scrypt, and the login session uses an HttpOnly cookie. E-mail addresses are not confirmed by a message.
+
+On the first visit, a notice explains that the panoramas were generated with AI and invites feedback through Telegram. It can be reopened from **Қалай ойнаймыз?**.
 
 Mark the location **depicted in the scene**. Some events span several places. Select **Еуразия** to zoom out for locations beyond Kazakhstan. After answering, use **Қалай тануға болатын еді?** to turn to a clue and read what it suggests.
 
@@ -64,7 +69,7 @@ Each round awards up to **2,500 points for location** and **2,500 for time**, fo
 | Path | Responsibility |
 | --- | --- |
 | `frontend/` | React, TypeScript, and Vite. Photo Sphere Viewer renders panoramas and Leaflet displays the map. |
-| `backend/` | FastAPI, SQLite, game selection, deadlines, scoring, progress, migrations, and Excel import with openpyxl. |
+| `backend/` | FastAPI, SQLite, game selection, deadlines, scoring, progress, accounts, two-player rooms, migrations, and Excel import with openpyxl. |
 | `backend/manifest.json` | Published events, source references, accepted dates and locations, and links to reviewed assets. |
 | `backend/editorial/` | Source records, selection decisions, scene plans, clue coordinates, and review reports. |
 | `assets/` | Scene-specific prompts, original PNGs, and desktop, mobile, and preview WebP files with metadata and approval records. |
@@ -81,10 +86,11 @@ The root [`.env.example`](.env.example) is a reference. **The backend and `play.
 | `DATABASE_PATH` | `backend/game.sqlite3` | SQLite file. Relative paths resolve from the repository root. |
 | `ROUND_SECONDS` | `120` | Duration of each timed round in seconds. |
 | `DAILY_TIMEZONE` | `Asia/Qyzylorda` | IANA time zone used to determine the daily challenge date. |
+| `GOOGLE_CLIENT_ID` | empty | OAuth client ID of a Google Cloud "Web application". When empty, the Google button is hidden. Add the site's address, such as `http://localhost:8000`, to its authorized JavaScript origins. |
 
 For example, use `$env:ROUND_SECONDS="90"` in PowerShell or `export ROUND_SECONDS=90` in a POSIX shell.
 
-The default map uses local [Natural Earth](https://www.naturalearthdata.com/) data. Selecting **Көше картасы** requests street tiles for the visible area. To change providers, copy [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local`, set the tile URL and attribution, and rebuild. Set `VITE_TILE_URL=` to disable street tiles. Vite exposes these settings to the browser, so keep secrets out of them. Follow the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when using its public service.
+The default map uses local [Natural Earth](https://www.naturalearthdata.com/) data. Selecting **Көше картасы** requests street tiles for the visible area. To change providers, copy [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local`, set the tile URL and attribution, and rebuild. Set `VITE_TILE_URL=` to disable street tiles. Set `VITE_TELEGRAM_URL` to the Telegram link opened by the notice's feedback button. Vite exposes these settings to the browser, so keep secrets out of them. Follow the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when using its public service.
 
 ## Historical data and upgrades
 

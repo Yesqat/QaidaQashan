@@ -43,23 +43,27 @@ def select(db, profile, mode, filters, day, seconds):
     return snapshot
 
 
-def start(db, profile, mode, filters, day, now, seconds, expires):
+def start(db, profile, mode, filters, day, now, seconds, expires, room=None):
     previous_key, previous = active(db, profile)
     if previous:
         # Settle any expired draft before switching games, including its progress.
         advance(db, profile, previous_key, previous, now)
-    existing = day and db.execute(
-        "SELECT token_hash,data FROM games WHERE profile=? AND daily_key=?", (profile, day)
+    # Daily and two-player games are resumed by their run key instead of restarting.
+    run = day or (room and "duel:" + room["code"])
+    existing = run and db.execute(
+        "SELECT token_hash,data FROM games WHERE profile=? AND daily_key=?", (profile, run)
     ).fetchone()
     if existing:
         key, data = existing[0], json.loads(existing[1])
         advance(db, profile, key, data, now)
     else:
-        snapshot = select(db, profile, mode, filters, day, seconds)
+        snapshot = room["snapshot"] if room else select(db, profile, mode, filters, day, seconds)
         data = game.create(snapshot, mode, filters, day)
+        if room:
+            data["duel"] = room["code"]
         key = secrets.token_hex(32)
         db.execute("INSERT INTO games(token_hash,expires,data,profile,daily_key) VALUES(?,?,?,?,?)",
-                   (key, expires, encode(data), profile, day))
+                   (key, expires, encode(data), profile, run))
     db.execute("""INSERT INTO profiles VALUES (?,?) ON CONFLICT(token_hash)
                   DO UPDATE SET active_game=excluded.active_game""", (profile, key))
     return data

@@ -9,10 +9,29 @@ export type Asset = {
   initial_yaw: number
   initial_pitch: number
 }
-export type Mode = 'classic' | 'practice' | 'daily'
+export type Mode = 'classic' | 'practice' | 'daily' | 'duel'
 export type Facets = {era:string; topic:string; region:string}
 export type Filters = Partial<Facets> & {canonical_event_id?:string}
-export type Start = (options: Filters & {mode:Mode})=>void
+export type Start = (options: Filters & {mode:Mode; room?:string})=>void
+export type User = {id:number; name:string}
+export type Player = {
+  name: string
+  me: boolean
+  host: boolean
+  status: 'joined' | Game['status']
+  round: number
+  scores: number[]
+  total: number
+  finished: boolean
+}
+export type Room = {
+  code: string
+  status: 'waiting' | 'playing' | 'finished'
+  round_count: number
+  players: Player[]
+  expires: number | null
+  server_time: number
+}
 export type Card = Facets & {
   canonical_event_id: string
   difficulty: 'easy' | 'medium' | 'hard'
@@ -76,6 +95,7 @@ export type Game = {
   mode: Mode
   filters: Filters
   daily_key: string|null
+  duel?: string
   round_count: number
   hints?: Clue[]
   round: number
@@ -94,8 +114,9 @@ export type Info = {
   filters: (Facets & {count:number})[]
   daily_key: string
   daily_available: boolean
+  google_client_id: string | null
 }
-export const modeName = {classic:'Классикалық ойын', daily:'Күндік тапсырма', practice:'Жаттығу'}
+export const modeName = {classic:'Классикалық ойын', daily:'Күндік тапсырма', practice:'Жаттығу', duel:'Екеуара ойын'}
 export const dateLabel = (key:string) => key.split('-').reverse().join('.')
 export const lightMode = () => {
   try { return localStorage.getItem('qq-light')==='1' } catch { return false }
@@ -111,13 +132,32 @@ export async function request<T>(path: string, payload?: object): Promise<T> {
       signal: controller.signal,
       cache: 'no-store',
     })
-    if (!response.ok) throw new Error(String(response.status))
+    if (!response.ok) {
+      const body = await response.json().catch(()=>null)
+      throw new ApiError(response.status, typeof body?.detail==='string' ? body.detail : '')
+    }
     return await response.json()
   } finally {
     clearTimeout(timeout)
   }
 }
+// The message stays the HTTP status, as before. The server's explanation is in detail.
+export class ApiError extends Error {
+  status: number
+  detail: string
+  constructor(status:number, detail:string) {
+    super(String(status))
+    this.status = status
+    this.detail = detail
+  }
+}
+export const problem = (error:unknown, fallback:string) =>
+  error instanceof ApiError && error.detail ? error.detail : fallback
 export function action(game: Game, kind: 'ready' | 'draft' | 'submit' | 'next', payload: object = {}) {
   return request<Game>(['game', game.game_id, game.round, kind].join('/'), payload)
 }
 export const formatScore = (n: number) => n.toLocaleString('ru-RU')
+// Guess years use astronomical numbering: 1 б.з.д. is 0, 5000 б.з.д. is -4999.
+export const MIN_YEAR = -4999
+export const maxYear = () => new Date().getFullYear()
+export const yearLabel = (year:number) => year <= 0 ? `${1-year} б.з.д.` : String(year)
