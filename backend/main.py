@@ -48,7 +48,8 @@ app = FastAPI(lifespan=lifespan, openapi_url=None)
 @app.middleware("http")
 async def cache_policy(request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/"):
+    # Game-scoped panoramas set their own private caching. Every other API response is fresh.
+    if request.url.path.startswith("/api/") and "cache-control" not in response.headers:
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -579,6 +580,17 @@ def submit(request: Request, game_id: str, number: int, body: Submit):
 @app.post("/api/game/{game_id}/{number}/next")
 def advance(request: Request, game_id: str, number: int):
     return act(request, "next", game_id, number)
+
+
+@app.get("/api/game/{game_id}/{number}/panorama/{variant}.webp")
+def round_panorama(request: Request, game_id: str, number: int, variant: str):
+    """A panorama of the caller's active game, so a round's state need not name its asset."""
+    with storage.transaction() as db:
+        _, data = sessions.active(db, profile_key(request, db, time()))
+    path = data and data["game_id"] == game_id and game.round_image(data, number, variant)
+    if not path:
+        raise HTTPException(404, "Көрініс табылмады.")
+    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @app.get("/assets/web/{asset_id}/{variant}.webp")

@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
 from backend import accounts, catalog, classes, game, main, storage
+from backend.check_release import names
 
 
 class ClassesTest(unittest.TestCase):
@@ -352,6 +353,49 @@ class ClassesTest(unittest.TestCase):
         # A teacher still plays every ordinary mode, including a classic game.
         self.assertEqual(self.post(teacher, "/api/game")["mode"], "classic")
         self.assertEqual(self.post(teacher, "/api/duel")["status"], "waiting")
+
+    def active_event(self, client):
+        """The current event of a player's active game, anonymous or logged in."""
+        from backend import sessions
+        with storage.transaction() as db:
+            user = accounts.current(db, client.cookies.get(main.LOGIN), 1000)
+            profile = user["profile"] if user else main.digest(client.cookies[main.COOKIE])
+            return game.current(sessions.active(db, profile)[1])
+
+    def assert_hidden(self, state, event, client):
+        self.assertFalse(names(state, event))
+        self.assertNotIn("/assets/web/", str(dict(state, results=None)))
+        image = client.get(state["asset"]["panorama_desktop"])
+        self.assertEqual((image.status_code, image.headers["content-type"]), (200, "image/webp"))
+
+    def test_lesson_and_duel_rounds_hide_the_answer(self):
+        teacher = self.teacher()
+        ids = [c["canonical_event_id"] for c in self.get(teacher, "/api/catalog")][:2]
+        for body in (dict(title="Тарих"), dict(title="Тарих", events=ids, answers="choices")):
+            code = self.post(teacher, "/api/classes", body)["code"]
+            aru, visitor = self.other(), self.other()
+            self.post(aru, f"/api/class/{code}/join", dict(name="Ару"))
+            self.post(teacher, f"/api/classes/{code}/start")
+            state = self.post(aru, "/api/game", dict(mode="class", room=code))
+            event = self.active_event(aru)
+            self.assert_hidden(state, event, aru)
+            self.assert_hidden(self.post(aru, f"/api/game/{state['game_id']}/1/ready"), event, aru)
+            # Classmates, visitors and the student's own progress do not name an unanswered event.
+            for view in (self.get(aru, f"/api/class/{code}"), self.get(visitor, f"/api/class/{code}"),
+                         self.get(aru, "/api/progress")):
+                self.assertFalse(names(view, event))
+
+        host, guest = self.other(), self.other()
+        for client, name in ((host, "Бірінші"), (guest, "Екінші")):
+            self.post(client, "/api/auth/register", dict(name=name, email=f"{name}@duel.kz", password="secret1"))
+        code = self.post(host, "/api/duel")["code"]
+        self.post(guest, f"/api/duel/{code}/join")
+        state = self.post(host, "/api/game", dict(mode="duel", room=code))
+        event = self.active_event(host)
+        self.assert_hidden(state, event, host)
+        self.assertEqual(guest.get(state["asset"]["panorama_desktop"]).status_code, 404)
+        for view in (self.get(guest, f"/api/duel/{code}"), self.get(host, f"/api/duel/{code}")):
+            self.assertFalse(names(view, event))
 
     def test_report_and_excel(self):
         teacher = self.teacher("Сабақ мұғалімі")

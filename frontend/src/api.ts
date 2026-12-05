@@ -1,6 +1,10 @@
 export type Point = {lat: number; lng: number}
 export type Guess = {year: number | null; point: Point | null}
 export type Draft = Guess & {revision: number}
+/**
+ * A panorama. During a timed round the id is opaque and the URLs are scoped to the game and round,
+ * so the state cannot be matched to the catalog. Scored rounds and practice use the catalog asset.
+ */
 export type Asset = {
   asset_id: string
   panorama_desktop: string
