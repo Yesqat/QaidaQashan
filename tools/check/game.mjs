@@ -47,6 +47,8 @@ try {
      assert.equal(current.round,round)
      assert.equal(current.mode,'classic')
      assert.ok(!current.hints && !current.visible_clues && !current.asset.visible_clues)
+     // The round's images come from a game-scoped route that does not name the catalog asset.
+     assert.ok(current.asset.panorama_desktop.startsWith(`/api/game/${current.game_id}/${round}/panorama/`))
      assert.ok(!seen.has(id))
      seen.add(id)
      await page.waitForTimeout(500)

@@ -6,19 +6,38 @@ from tempfile import TemporaryDirectory
 
 from fastapi.testclient import TestClient
 
-from . import catalog, storage
+from . import catalog, game, sessions, storage
 from .import_excel import import_workbook
-from .main import app
+from .main import COOKIE, app, digest
 from .publish import inputs
+
+
+def names(state, event):
+    """Whether a state names the event: as a value, or inside a URL path. Short ids such as
+    "e5" can appear by chance inside random hex ids, so substrings alone prove nothing.
+    Results of earlier rounds are scored and public, and their clue ids look like "c3"."""
+    state = {key: value for key, value in state.items() if key != "results"}
+    found = []
+    def walk(value):
+        if isinstance(value, dict):
+            for item in value.values():
+                walk(item)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item)
+        elif isinstance(value, str):
+            found.append(value)
+    walk(state)
+    return any(text in (event["asset_id"], event["canonical_event_id"]) or f"/{event['asset_id']}/" in text
+               for text in found)
 
 
 def verify(workbook=None):
     scenes = catalog.manifest()
     source, _, _, _ = inputs()
-    by_asset = {e["asset_id"]: e for e in scenes.values()}
     count = len(scenes)
     assert count >= 200
-    assert len(by_asset) == len({e["canonical_event_id"] for e in scenes.values()}) == count
+    assert len({e["asset_id"] for e in scenes.values()}) == len({e["canonical_event_id"] for e in scenes.values()}) == count
     assert len({e["title_kk"] for e in scenes.values()}) == count
     assert all(catalog.era(scenes[n]) == catalog.ERAS[-2] for n in (355,356,357))
     assert catalog.era(scenes[359]) == catalog.ERAS[-1]
@@ -58,8 +77,11 @@ def verify(workbook=None):
                 assert state["status"] == "loading" and state["deadline"] is None
                 assert set(state["asset"]) == set(catalog.PUBLIC_ASSET)
                 assert not {"visible_clues", "hints", "year_start", "latitude", "title_kk"} & state.keys()
-                event = by_asset[state["asset"]["asset_id"]]
+                # The round names no asset. Read the event on the server, as scoring does.
+                with storage.transaction() as db:
+                    event = game.current(sessions.active(db, digest(client.cookies[COOKIE]))[1])
                 key = event["canonical_event_id"]
+                assert not names(state, event) and "/assets/web/" not in str(dict(state, results=None)), key
                 assert key not in drawn
                 drawn.add(key)
                 if key not in seen:

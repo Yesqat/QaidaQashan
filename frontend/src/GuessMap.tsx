@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Crosshair, Earth, Layers, Minus, Plus } from 'lucide-react'
-import { addAtlas } from './atlas'
+import { addAtlas, loadAtlas, loadedAtlas } from './atlas'
 import type { Facts, Point } from './api'
 
 const bounds = L.latLngBounds([40.55,46.45],[55.45,87.35])
@@ -38,6 +38,9 @@ export function GuessMap({point, result, change}:{
   const [error,setError] = useState(false)
   const [retry,setRetry] = useState(0)
   const [mounted,setMounted] = useState(false)
+  const [atlas,setAtlas] = useState(loadedAtlas)
+  const [atlasError,setAtlasError] = useState(false)
+  const [atlasRetry,setAtlasRetry] = useState(0)
   function choose({lat,lng}:Point) {
     if (Math.abs(lng)>180 || Math.abs(lat)>85) return
     onChange.current?.({lat,lng})
@@ -72,12 +75,19 @@ export function GuessMap({point, result, change}:{
       ref.current=null
     }
   },[])
+  useEffect(()=>{
+    if (atlas) return
+    let live = true
+    setAtlasError(false)
+    loadAtlas().then(shapes=>{if (live) setAtlas(shapes)}, ()=>{if (live) setAtlasError(true)})
+    return ()=>{live=false}
+  },[atlasRetry])
   useLayoutEffect(()=>{
     const map = ref.current
     if (!mounted || !map) return
     map.setMaxZoom(street?18:11)
     setError(false)
-    if (!street) return addAtlas(map)
+    if (!street) return atlas ? addAtlas(map, atlas) : undefined
     const tiles = L.tileLayer(tileUrl, {maxZoom:18, noWrap:true})
     let timer:number|undefined
     tiles.on('tileerror',()=>setError(true))
@@ -89,7 +99,7 @@ export function GuessMap({point, result, change}:{
       tiles.remove()
       tiles.off()
     }
-  },[mounted, street, retry])
+  },[mounted, street, retry, atlas])
   useLayoutEffect(()=>{
     if (!point || !mounted || !ref.current) return
     const marker = L.marker(point,{icon:pin('guess'),keyboard:false,interactive:false}).addTo(ref.current)
@@ -110,6 +120,12 @@ export function GuessMap({point, result, change}:{
       ref.current?.fitBounds(wide ? bounds : [[30,-5],[59,116]], {padding:[12,24],animate:false})
       setWide(!wide)
     }}><Earth/>{wide?'Қазақстан':'Еуразия'}</button>}
+    {!street && !atlas && (atlasError
+      ? <div className="tile-error atlas-state" role="alert">
+        Карта жүктелмеді.
+        <button onClick={()=>setAtlasRetry(n=>n+1)}>Қайта жүктеу</button>
+      </div>
+      : <div className="tile-error atlas-state atlas-loading" role="status">Карта жүктеліп жатыр…</div>)}
     {error && <div className="tile-error" role="alert">
       Көше картасы толық жүктелмеді.
       <button onClick={()=>setRetry(n=>n+1)}>Қайта жүктеу</button>

@@ -80,7 +80,24 @@ def class_avatars(db):
                   WHERE avatar IS NOT NULL AND removed IS NULL""")
 
 
-MIGRATIONS = [profiles, accounts, sign_in_methods, classrooms, class_removals, class_avatars]
+def rate_limits(db):
+    # Request counts per client and time window, shared by every server worker.
+    db.execute("""CREATE TABLE rate_limits (
+        bucket TEXT NOT NULL, key TEXT NOT NULL, started REAL NOT NULL, count INTEGER NOT NULL,
+        PRIMARY KEY(bucket,key,started)
+    )""")
+
+
+def password_resets(db):
+    # Single-use password reset links sent by e-mail. Only a hash of each token is stored.
+    db.execute("""CREATE TABLE password_resets (
+        token_hash TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES users(id), expires REAL NOT NULL
+    )""")
+    db.execute("CREATE INDEX password_reset_user ON password_resets(user)")
+
+
+MIGRATIONS = [profiles, accounts, sign_in_methods, classrooms, class_removals, class_avatars, rate_limits,
+              password_resets]
 
 
 def migrate(db):

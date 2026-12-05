@@ -1,6 +1,10 @@
 export type Point = {lat: number; lng: number}
 export type Guess = {year: number | null; point: Point | null}
 export type Draft = Guess & {revision: number}
+/**
+ * A panorama. During a timed round the id is opaque and the URLs are scoped to the game and round,
+ * so the state cannot be matched to the catalog. Scored rounds and practice use the catalog asset.
+ */
 export type Asset = {
   asset_id: string
   panorama_desktop: string
@@ -14,7 +18,8 @@ export type Facets = {era:string; topic:string; region:string}
 export type Filters = Partial<Facets> & {canonical_event_id?:string}
 export type Start = (options: Filters & {mode:Mode; room?:string})=>void
 export type Role = 'player' | 'teacher'
-export type User = {id:number; name:string; role:Role}
+// has_password comes from /api/me. A Google-only account confirms its deletion with Google.
+export type User = {id:number; name:string; role:Role; has_password?:boolean}
 export type Player = {
   name: string
   me: boolean
@@ -161,6 +166,8 @@ export type Info = {
   daily_key: string
   daily_available: boolean
   google_client_id: string | null
+  // True when the server can e-mail password reset links.
+  password_reset?: boolean
 }
 export const modeName = {classic:'Классикалық ойын', daily:'Күндік тапсырма', practice:'Жаттығу', duel:'Екеуара ойын', class:'Сабақ'}
 export const dateLabel = (key:string) => key.split('-').reverse().join('.')

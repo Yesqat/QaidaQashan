@@ -1,0 +1,11 @@
+# Send only what the image needs. assets/source (original PNGs), tools/ and .git stay out.
+*
+!backend/
+!frontend/
+!assets/web/
+!assets/prompts/
+backend/game.sqlite3*
+backend/*.bak
+**/__pycache__
+frontend/node_modules
+frontend/dist

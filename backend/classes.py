@@ -61,10 +61,9 @@ def answer_year(event):
     return event["accepted_years"][0] if event["date_kind"] == "alternatives" else event["year_start"]
 
 
-def year_options(event, rng):
-    """The right year and three wrong ones, spaced by the event's time scale and shuffled."""
+def year_options(event, rng, latest):
+    """The right year and three wrong ones up to the latest year, spaced by the event's time scale and shuffled."""
     right, step = answer_year(event), max(2, round(event["time_scale_years"]))
-    latest = datetime.date.today().year
 
     def wrong(y):
         return (-4999 <= y <= latest and not event["year_start"] <= y <= event["year_end"]
@@ -110,9 +109,12 @@ def place_options(event, events, rng):
     return places
 
 
-def create(db, teacher, title, filters, rounds, seconds, now, events=None, answers="map"):
+def create(db, teacher, title, filters, rounds, seconds, now, events=None, answers="map", latest=None):
     """Open a lesson. The teacher either filters the catalog or picks the events in order.
-    With four-choice answers, every student sees the same options for each round."""
+    With four-choice answers, every student sees the same options for each round.
+    latest is the current year in the daily time zone, the newest year a wrong option may show.
+    Without it, the server's local date is used."""
+    latest = latest or datetime.date.today().year
     title = clean_title(title)
     ready = list(catalog.ready_events(db))
     if events:
@@ -134,7 +136,7 @@ def create(db, teacher, title, filters, rounds, seconds, now, events=None, answe
     snapshot = game.snapshot(picks, seconds)
     if answers == "choices":
         rng = secrets.SystemRandom()
-        snapshot["choices"] = [dict(years=year_options(e, rng), places=place_options(e, ready, rng)) for e in picks]
+        snapshot["choices"] = [dict(years=year_options(e, rng, latest), places=place_options(e, ready, rng)) for e in picks]
     while True:
         code = "".join(secrets.choice(ALPHABET) for _ in range(6))
         if not db.execute("SELECT 1 FROM classes WHERE code=?", (code,)).fetchone():
@@ -152,6 +154,24 @@ def listing(db, teacher):
                       (teacher["id"], LISTED))
     return [dict(code=code, title=title, status=status, created=created, count=count)
             for code, title, status, created, count in rows]
+
+
+def running(db, teacher_id):
+    """Whether the teacher has a lesson that students are playing now."""
+    return bool(db.execute("SELECT 1 FROM classes WHERE teacher=? AND status='playing'", (teacher_id,)).fetchone())
+
+
+def delete_all(db, teacher_id):
+    """Delete a teacher's lessons with their students and lesson games, when the account is deleted.
+
+    Students' answers stay in their own progress records. A student whose active game was a deleted
+    lesson game simply has no active game."""
+    codes = [code for (code,) in db.execute("SELECT code FROM classes WHERE teacher=?", (teacher_id,))]
+    for code in codes:
+        db.execute("DELETE FROM games WHERE daily_key=?", (run_key(code),))
+        db.execute("DELETE FROM class_players WHERE class=?", (code,))
+        db.execute("DELETE FROM classes WHERE code=?", (code,))
+    return len(codes)
 
 
 def owned(db, teacher, code):

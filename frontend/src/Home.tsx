@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, CircleHelp, MapPin, Rotate3D, Trophy, X, RefreshCcw, BookOpen, ChartColumn, SlidersHorizontal, Play, Lock, UserRound, TriangleAlert, GraduationCap } from 'lucide-react'
+import { ArrowRight, CircleHelp, MapPin, Rotate3D, Trophy, X, RefreshCcw, BookOpen, ChartColumn, SlidersHorizontal, Play, Lock, UserRound, TriangleAlert, GraduationCap, ShieldCheck } from 'lucide-react'
 import { dateLabel, lightMode, maxYear, modeName, type Facets, type Filters, type Game, type Info, type Mode, type Start, type User } from './api'
 import { AccountDialog } from './Account'
 import { Notice, noticeSeen } from './Notice'
@@ -128,6 +128,7 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
     <div className="time-rule" aria-label={`Ойын жылдары б.з.д. 5000 жыл мен ${maxYear()} жыл аралығында`}>
       <span>5000 б.з.д.</span><i aria-hidden="true"/><span>{maxYear()}</span>
     </div>
+    <a className="home-privacy" href="#privacy" onClick={e=>{e.preventDefault(); go('privacy')}}>Құпиялылық саясаты</a>
     <dialog ref={help} className="instructions" aria-labelledby="help-title"
       onClick={e=>{if(e.target===help.current) help.current?.close()}}>
       <div>
@@ -144,6 +145,9 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
           <button className="notice-link" onClick={()=>{help.current?.close(); setNotice(true)}}>
             <TriangleAlert/>Суреттер туралы ескерту және кері байланыс
           </button>
+          <button className="notice-link" onClick={()=>{help.current?.close(); go('privacy')}}>
+            <ShieldCheck/>Құпиялылық саясаты
+          </button>
         </footer>
       </div>
     </dialog>
@@ -158,14 +162,16 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
         </footer>
       </div>
     </dialog>
-    <AccountDialog open={!!account} user={user} reason={account?.reason} google={info?.google_client_id} onClose={()=>setAccount(null)}
+    <AccountDialog open={!!account} user={user} reason={account?.reason} google={info?.google_client_id}
+      reset={info?.password_reset} onClose={()=>setAccount(null)}
       onUser={next=>{
         const toDuel = !!account?.reason
         setAccount(null)
         onUser(next)
         if (toDuel) go('duel')
       }}
-      onLogout={()=>{setAccount(null); onLogout()}}/>
+      onLogout={()=>{setAccount(null); onLogout()}}
+      onDeleted={()=>{setAccount(null); onLogout()}}/>
     <Notice open={notice} onClose={()=>setNotice(false)}/>
   </main>
 }

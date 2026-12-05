@@ -1,14 +1,18 @@
 import io
+import random
 import re
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
 from backend import accounts, catalog, classes, game, main, storage
+from backend.check_release import names
 
 
 class ClassesTest(unittest.TestCase):
@@ -353,6 +357,49 @@ class ClassesTest(unittest.TestCase):
         self.assertEqual(self.post(teacher, "/api/game")["mode"], "classic")
         self.assertEqual(self.post(teacher, "/api/duel")["status"], "waiting")
 
+    def active_event(self, client):
+        """The current event of a player's active game, anonymous or logged in."""
+        from backend import sessions
+        with storage.transaction() as db:
+            user = accounts.current(db, client.cookies.get(main.LOGIN), 1000)
+            profile = user["profile"] if user else main.digest(client.cookies[main.COOKIE])
+            return game.current(sessions.active(db, profile)[1])
+
+    def assert_hidden(self, state, event, client):
+        self.assertFalse(names(state, event))
+        self.assertNotIn("/assets/web/", str(dict(state, results=None)))
+        image = client.get(state["asset"]["panorama_desktop"])
+        self.assertEqual((image.status_code, image.headers["content-type"]), (200, "image/webp"))
+
+    def test_lesson_and_duel_rounds_hide_the_answer(self):
+        teacher = self.teacher()
+        ids = [c["canonical_event_id"] for c in self.get(teacher, "/api/catalog")][:2]
+        for body in (dict(title="Тарих"), dict(title="Тарих", events=ids, answers="choices")):
+            code = self.post(teacher, "/api/classes", body)["code"]
+            aru, visitor = self.other(), self.other()
+            self.post(aru, f"/api/class/{code}/join", dict(name="Ару"))
+            self.post(teacher, f"/api/classes/{code}/start")
+            state = self.post(aru, "/api/game", dict(mode="class", room=code))
+            event = self.active_event(aru)
+            self.assert_hidden(state, event, aru)
+            self.assert_hidden(self.post(aru, f"/api/game/{state['game_id']}/1/ready"), event, aru)
+            # Classmates, visitors and the student's own progress do not name an unanswered event.
+            for view in (self.get(aru, f"/api/class/{code}"), self.get(visitor, f"/api/class/{code}"),
+                         self.get(aru, "/api/progress")):
+                self.assertFalse(names(view, event))
+
+        host, guest = self.other(), self.other()
+        for client, name in ((host, "Бірінші"), (guest, "Екінші")):
+            self.post(client, "/api/auth/register", dict(name=name, email=f"{name}@duel.kz", password="secret1"))
+        code = self.post(host, "/api/duel")["code"]
+        self.post(guest, f"/api/duel/{code}/join")
+        state = self.post(host, "/api/game", dict(mode="duel", room=code))
+        event = self.active_event(host)
+        self.assert_hidden(state, event, host)
+        self.assertEqual(guest.get(state["asset"]["panorama_desktop"]).status_code, 404)
+        for view in (self.get(guest, f"/api/duel/{code}"), self.get(host, f"/api/duel/{code}")):
+            self.assertFalse(names(view, event))
+
     def test_report_and_excel(self):
         teacher = self.teacher("Сабақ мұғалімі")
         code = self.post(teacher, "/api/classes", dict(title="7-сынып тарихы", rounds=5, seconds=60))["code"]
@@ -429,6 +476,19 @@ class ClassesTest(unittest.TestCase):
         self.assertIsNotNone(final["finished_text"])
         self.assertEqual([(s["name"], s["total"]) for s in final["students"]],
                          [(s["name"], s["total"]) for s in report["students"]])
+
+    def test_four_choice_years_end_at_the_current_year_of_the_daily_zone(self):
+        # 31 December 2026 at 20:00 UTC is already 1 January 2027 in Qyzylorda.
+        self.clock.return_value = datetime(2026, 12, 31, 20, tzinfo=timezone.utc).timestamp()
+        self.enterContext(patch.object(main, "DAILY_ZONE", ZoneInfo("Asia/Qyzylorda")))
+        options = self.enterContext(patch.object(classes, "year_options", wraps=classes.year_options))
+        self.post(self.teacher(), "/api/classes", dict(title="Тарих", answers="choices"))
+        self.assertEqual({call.args[2] for call in options.call_args_list}, {2027})
+        # A recent event never gets a wrong option from the future.
+        event = dict(year_start=2025, year_end=2025, accepted_years=[2025], date_kind="exact", time_scale_years=1)
+        for seed in range(50):
+            years = classes.year_options(event, random.Random(seed), 2026)
+            self.assertEqual((len(set(years)), max(years) <= 2026, 2025 in years), (4, True, True))
 
     def test_four_choice_report_names_the_chosen_place(self):
         teacher = self.teacher()

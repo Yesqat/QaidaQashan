@@ -120,7 +120,8 @@ try {
       await playing()
       const round = await state()
       assert.equal(round.round,r)
-      scenes.push(round.asset.asset_id)
+      // An unscored round names no asset. The scene is read from its result below.
+      assert.ok(round.asset.panorama_desktop.startsWith(`/api/game/${round.game_id}/${r}/panorama/`))
       await $('#year-number').fill('1400')
       await press('Картаны ашу')
       await $('.atlas-name').first().waitFor()
@@ -128,6 +129,7 @@ try {
       await press('Дайын')
       await press('Жауап беру')
       await $('.clues li').first().waitFor()
+      scenes.push((await state()).results[r-1].asset.asset_id)
       await press(r===5?'Қорытындыны көру':'Келесі раунд')
     }
     await $('[data-state="game_summary"]').waitFor()

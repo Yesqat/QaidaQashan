@@ -35,6 +35,34 @@
 .account-card small {display:block;color:#56635f;font-size:13px;line-height:1.45;margin-top:2px}
 .account-card .auth-logout {grid-column:1/-1;width:auto;margin-top:12px;border-radius:10px;gap:8px;background:#ede8db}
 .account-card .auth-logout:hover {background:#e3dccb}
+.auth-form .auth-link {justify-self:start;width:auto;min-height:32px;padding:0;background:none;color:#775523;font-size:14px;text-decoration:underline}
+.auth-form .auth-link:hover {background:none;color:#142f32}
+.auth-done {padding:12px 14px;border-radius:10px;background:#e3f0e8;color:#1d4b37;font-size:14px;line-height:1.5}
+.auth-form small a {color:inherit}
+.account-card .account-delete-open {grid-column:1/-1;justify-self:center;width:auto;min-height:36px;margin-top:6px;gap:6px;
+  background:none;color:#8a3a22;font-size:13px}
+.account-card .account-delete-open:hover {background:#fbeee4}
+.account-delete-open svg {width:16px;height:16px}
+.account-delete {grid-column:1/-1;display:grid;gap:12px;margin-top:14px;padding:14px;border-radius:12px;background:#fbeee4}
+.account-delete h3 {margin:0;font-size:16px;color:#7e3019}
+.account-delete p {margin:0;font-size:13.5px;line-height:1.5;color:#3d2a20}
+.account-delete label {display:grid;gap:6px;font-size:14px;font-weight:600}
+.account-delete input {min-height:44px;padding:0 12px;border:1px solid #d7b9a3;border-radius:10px;font:inherit;background:white}
+.account-delete-actions {display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.account-delete-actions button {width:auto;min-height:42px;padding:0 16px;border-radius:10px;background:#ede8db}
+.account-delete-actions .account-delete-confirm {background:#9b3b1f;color:white;font-weight:650}
+.account-delete-actions .account-delete-confirm:hover:not(:disabled) {background:#7e3019}
+.account-delete-actions .account-delete-confirm:disabled {opacity:.55}
+.home-privacy {margin-top:10px;font-size:13px;color:#634e31}
+.home-privacy:hover {color:#142f32}
+.privacy {max-width:760px}
+.privacy h1 {font:550 clamp(28px,3vw,40px)/1.2 var(--serif);letter-spacing:-.025em;margin:0 0 16px}
+.privacy h2 {font:600 20px/1.3 var(--serif);margin:28px 0 10px}
+.privacy p,.privacy li {line-height:1.62;color:#273431}
+.privacy p {margin:0 0 12px}
+.privacy ul {margin:0;padding-left:20px;display:grid;gap:8px}
+.privacy ul+p {margin-top:12px}
+.reset-page .auth-form {max-width:420px}
 
 /* AI notice */
 .notice-modal {width:min(92%,540px)}

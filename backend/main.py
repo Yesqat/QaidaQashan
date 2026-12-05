@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import os
 import re
@@ -10,13 +11,14 @@ from typing import Annotated, Literal
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from . import accounts, catalog, class_report, classes, duels, game, progress, sessions, storage
+from . import (accounts, catalog, class_report, classes, cleanup, duels, game, mail, progress, ratelimit,
+               sessions, storage)
 
 ROUND_SECONDS = int(os.getenv("ROUND_SECONDS", "120"))
 if ROUND_SECONDS < 1:
@@ -31,6 +33,34 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 # Empty means this server's own address, or its local network address when opened on localhost.
 PUBLIC_URL = os.getenv("PUBLIC_URL", "").strip().rstrip("/")
 DIST = storage.ROOT / "frontend" / "dist"
+# Content-Security-Policy: "report-only" (default) logs violations in the browser console,
+# "enforce" blocks them, "off" sends no policy.
+CSP_MODE = os.getenv("CONTENT_SECURITY_POLICY", "report-only").strip().lower()
+if CSP_MODE not in ("report-only", "enforce", "off"):
+    raise ValueError("CONTENT_SECURITY_POLICY: report-only, enforce немесе off болуы керек")
+# The street map layer's tile server, as set by VITE_TILE_URL when the frontend was built.
+TILE_ORIGINS = os.getenv("CSP_TILE_ORIGINS", "https://tile.openstreetmap.org").split()
+GOOGLE_GSI = "https://accounts.google.com/gsi/"
+CSP = "; ".join([
+    "default-src 'self'",
+    f"script-src 'self' {GOOGLE_GSI}client",
+    # Leaflet, Photo Sphere Viewer and Google's button set inline styles.
+    f"style-src 'self' 'unsafe-inline' {GOOGLE_GSI}style",
+    # The panorama viewer decodes textures through blob: and data: URLs.
+    "img-src " + " ".join(["'self'", "data:", "blob:", *TILE_ORIGINS]),
+    "font-src 'self' data:",
+    f"connect-src 'self' {GOOGLE_GSI}",
+    f"frame-src {GOOGLE_GSI}",
+    "worker-src 'self' blob:",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+])
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
+    # Students scan the lesson QR code with the phone's own camera app, not with this site.
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+}
 
 
 @asynccontextmanager
@@ -39,7 +69,24 @@ async def lifespan(_app):
     # Warm the validation cache so a cold decode cannot consume any round time.
     with storage.transaction() as db:
         list(catalog.ready_events(db))
+    purge()
+    task = asyncio.create_task(purge_hourly())
     yield
+    task.cancel()
+
+
+def purge():
+    with storage.transaction(write=True) as db:
+        return cleanup.purge(db, time())
+
+
+async def purge_hourly():
+    while True:
+        await asyncio.sleep(cleanup.INTERVAL)
+        try:
+            await asyncio.to_thread(purge)
+        except Exception as exc:  # A busy database must not stop later purges.
+            print("Ескі деректерді тазалау сәтсіз аяқталды:", exc)
 
 
 app = FastAPI(lifespan=lifespan, openapi_url=None)
@@ -48,8 +95,23 @@ app = FastAPI(lifespan=lifespan, openapi_url=None)
 @app.middleware("http")
 async def cache_policy(request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/"):
+    # Game-scoped panoramas set their own private caching. Every other API response is fresh.
+    if request.url.path.startswith("/api/") and "cache-control" not in response.headers:
         response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    if CSP_MODE != "off":
+        name = "Content-Security-Policy" + ("-Report-Only" if CSP_MODE == "report-only" else "")
+        response.headers.setdefault(name, CSP)
+    # Only over HTTPS: behind a proxy, uvicorn --proxy-headers sets the scheme the visitor used.
+    if request.url.scheme == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response
 
 
@@ -121,6 +183,21 @@ class GoogleToken(Input):
     credential: str = Field(max_length=8192)
     # Used only when Google sign-in creates a new account.
     role: Role = "player"
+
+
+class ResetRequest(Input):
+    email: str = Field(max_length=320)
+
+
+class NewPassword(Input):
+    token: str = Field(max_length=128)
+    password: str = Field(max_length=256)
+
+
+class Deletion(Input):
+    # The account's password, or a fresh Google ID token for an account that signs in with Google.
+    password: str | None = Field(None, max_length=256)
+    credential: str | None = Field(None, max_length=8192)
 
 
 class Lesson(Input):
@@ -210,6 +287,27 @@ def retain_cookie(request, response, token, name=COOKIE):
                         secure=request.url.scheme == "https", httponly=True, samesite="strict")
 
 
+def client_ip(request):
+    # With --proxy-headers, uvicorn already replaced the proxy's address with the visitor's.
+    return request.client.host if request.client else "unknown"
+
+
+def wait_text(seconds):
+    return f"{seconds} секундтан" if seconds < 60 else f"{(seconds + 59) // 60} минуттан"
+
+
+def limit(request, *rules, shared=()):
+    """Count this request against (bucket, extra key, rule) limits keyed by the client's IP,
+    and against shared (bucket, key, rule) limits that apply from every address."""
+    ip = client_ip(request)
+    keyed = [(bucket, ip + ("|" + key if key else ""), rule) for bucket, key, rule in rules]
+    try:
+        ratelimit.check(keyed + list(shared), time())
+    except ratelimit.Limited as error:
+        raise HTTPException(429, f"Әрекет тым жиі қайталанды. {wait_text(error.retry_after)} кейін қайта көріңіз.",
+                            headers={"Retry-After": str(error.retry_after)})
+
+
 def room_error(error):
     return HTTPException(error.status, str(error))
 
@@ -223,7 +321,7 @@ def info():
         return dict(ready_count=len(events), round_seconds=ROUND_SECONDS,
                     filters=catalog.filter_options(events), daily_key=day,
                     daily_timezone=DAILY_ZONE.key, daily_available=bool(locked) or len(events) >= game.ROUNDS,
-                    google_client_id=GOOGLE_CLIENT_ID or None)
+                    google_client_id=GOOGLE_CLIENT_ID or None, password_reset=reset_enabled())
 
 
 @app.get("/api/catalog")
@@ -256,7 +354,11 @@ def history(request: Request):
 def me(request: Request):
     with storage.transaction() as db:
         user = viewer(request, db, time())
-        return user and dict(id=user["id"], name=user["name"], role=user["role"])
+        if not user:
+            return None
+        stored = db.execute("SELECT password FROM users WHERE id=?", (user["id"],)).fetchone()[0]
+        # A Google-only account confirms its deletion with Google instead of a password.
+        return dict(id=user["id"], name=user["name"], role=user["role"], has_password=bool(stored))
 
 
 def anonymous_profile(request, db):
@@ -280,6 +382,7 @@ def signed_in(request, response, db, user, profile, now):
 
 @app.post("/api/auth/register")
 def register(request: Request, response: Response, body: Registration):
+    limit(request, ("register", "", ratelimit.REGISTER_IP))
     with storage.transaction(write=True) as db:
         now = time()
         profile = anonymous_profile(request, db)
@@ -292,6 +395,8 @@ def register(request: Request, response: Response, body: Registration):
 
 @app.post("/api/auth/login")
 def login(request: Request, response: Response, body: Credentials):
+    limit(request, ("login", "", ratelimit.LOGIN_IP),
+          ("login-account", body.email.strip().casefold(), ratelimit.LOGIN_ACCOUNT))
     with storage.transaction(write=True) as db:
         try:
             user = accounts.login(db, body.email, body.password)
@@ -304,6 +409,7 @@ def login(request: Request, response: Response, body: Credentials):
 def google_login(request: Request, response: Response, body: GoogleToken):
     if not GOOGLE_CLIENT_ID:
         raise HTTPException(404, "Google арқылы кіру бапталмаған.")
+    limit(request, ("google", "", ratelimit.GOOGLE_IP))
     now = time()
     # Verify with Google before taking the database lock.
     try:
@@ -326,8 +432,90 @@ def logout(request: Request, response: Response):
     return None
 
 
+def reset_enabled():
+    # The link in the e-mail must point at the public address, never at a Host header from the request.
+    return mail.ENABLED and bool(PUBLIC_URL)
+
+
+def send_reset(email, name, token):
+    text = (f"Сәлеметсіз бе, {name}!\n\n"
+            "QaidaQashan аккаунтыңыздың құпиясөзін өзгерту үшін мына сілтемені ашыңыз:\n"
+            f"{PUBLIC_URL}/#reset/{token}\n\n"
+            f"Сілтеме {accounts.RESET_SECONDS // 60} минут жарамды және бір рет қана жұмыс істейді.\n"
+            "Құпиясөзді өзгертуді сұрамаған болсаңыз, бұл хатты елемеңіз. Құпиясөзіңіз өзгермейді.\n")
+    try:
+        mail.send(email, "QaidaQashan: құпиясөзді қалпына келтіру", text)
+    except Exception as exc:  # The reply was already sent. Log the failure for the operator.
+        print("Құпиясөз хаты жіберілмеді:", type(exc).__name__, exc)
+
+
+@app.post("/api/auth/reset/request")
+def request_reset(request: Request, body: ResetRequest, tasks: BackgroundTasks):
+    if not reset_enabled():
+        raise HTTPException(404, "Құпиясөзді қалпына келтіру бапталмаған.")
+    email = body.email.strip().lower()
+    limit(request, ("reset", "", ratelimit.RESET_IP), shared=[("reset-account", email, ratelimit.RESET_ACCOUNT)])
+    with storage.transaction(write=True) as db:
+        found = accounts.start_reset(db, email, time())
+    # The same reply whether or not the address has an account. The e-mail is sent after it.
+    if found:
+        token, name = found
+        tasks.add_task(send_reset, email, name, token)
+    return None
+
+
+@app.post("/api/auth/reset")
+def reset_password(request: Request, response: Response, body: NewPassword):
+    if not reset_enabled():
+        raise HTTPException(404, "Құпиясөзді қалпына келтіру бапталмаған.")
+    limit(request, ("reset-finish", "", ratelimit.LOGIN_IP))
+    with storage.transaction(write=True) as db:
+        try:
+            accounts.finish_reset(db, body.token, body.password, time())
+        except accounts.AccountError as error:
+            raise HTTPException(400, str(error))
+    # Every session of the account was closed, including one in this browser.
+    response.delete_cookie(LOGIN, path="/api")
+    return None
+
+
+@app.post("/api/account/delete")
+def delete_account(request: Request, response: Response, body: Deletion):
+    now = time()
+    with storage.transaction() as db:
+        user = viewer(request, db, now)
+    if not user:
+        raise HTTPException(401, "Алдымен аккаунтқа кіріңіз.")
+    limit(request, ("login", "", ratelimit.LOGIN_IP),
+          shared=[("delete-account", str(user["id"]), ratelimit.LOGIN_ACCOUNT)])
+    claims = None
+    if body.credential and GOOGLE_CLIENT_ID:
+        # Verify with Google before taking the database lock.
+        try:
+            claims = accounts.google_claims(body.credential, GOOGLE_CLIENT_ID, now)
+        except accounts.AccountError as error:
+            raise HTTPException(403, str(error))
+    with storage.transaction(write=True) as db:
+        user = viewer(request, db, now)
+        if not user:
+            raise HTTPException(401, "Алдымен аккаунтқа кіріңіз.")
+        try:
+            accounts.confirm(db, user["id"], body.password, claims, now)
+        except accounts.AccountError as error:
+            raise HTTPException(403, str(error))
+        if user["role"] == "teacher":
+            # Students would lose a game in progress. The teacher finishes the lesson first.
+            if classes.running(db, user["id"]):
+                raise HTTPException(409, "Алдымен жүріп жатқан сабақты аяқтаңыз. Содан кейін аккаунтты жоюға болады.")
+            classes.delete_all(db, user["id"])
+        accounts.delete(db, user["id"])
+    response.delete_cookie(LOGIN, path="/api")
+    return None
+
+
 @app.post("/api/duel")
 def open_room(request: Request):
+    limit(request, ("rooms", "", ratelimit.ROOMS_IP))
     with storage.transaction(write=True) as db:
         now = time()
         user = require_login(request, db, now)
@@ -340,6 +528,7 @@ def open_room(request: Request):
 
 @app.post("/api/duel/{code}/join")
 def join_room(request: Request, code: str):
+    limit(request, ("join", "", ratelimit.JOIN_IP), ("duel-join", "", ratelimit.DUEL_JOIN))
     with storage.transaction(write=True) as db:
         now = time()
         user = require_login(request, db, now)
@@ -380,13 +569,15 @@ def my_lessons(request: Request):
 
 @app.post("/api/classes")
 def open_lesson(request: Request, body: Lesson):
+    limit(request, ("rooms", "", ratelimit.ROOMS_IP))
+
     def run(db, now):
         teacher = require_teacher(request, db, now)
         filters = {k: v for k, v in body.model_dump(include={"era", "topic", "region"}).items() if v}
         if body.events and len(set(body.events)) != len(body.events):
             raise HTTPException(422, "Бір оқиға екі рет таңдалды.")
         room = classes.create(db, teacher, body.title, filters, body.rounds, body.seconds, now,
-                              body.events, body.answers)
+                              body.events, body.answers, latest=datetime.fromtimestamp(now, DAILY_ZONE).year)
         return dict(classes.view(db, room, now, teacher=True), share_origin=share_origin(request))
     return lesson(run)
 
@@ -454,6 +645,7 @@ def lesson_state(request: Request, code: str):
 
 @app.post("/api/class/{code}/join")
 def join_lesson(request: Request, response: Response, code: str, body: Student):
+    limit(request, ("join", "", ratelimit.JOIN_IP), ("lesson-join", code.strip().upper(), ratelimit.LESSON_JOIN))
     token = request.cookies.get(COOKIE)
 
     def run(db, now):
@@ -579,6 +771,17 @@ def submit(request: Request, game_id: str, number: int, body: Submit):
 @app.post("/api/game/{game_id}/{number}/next")
 def advance(request: Request, game_id: str, number: int):
     return act(request, "next", game_id, number)
+
+
+@app.get("/api/game/{game_id}/{number}/panorama/{variant}.webp")
+def round_panorama(request: Request, game_id: str, number: int, variant: str):
+    """A panorama of the caller's active game, so a round's state need not name its asset."""
+    with storage.transaction() as db:
+        _, data = sessions.active(db, profile_key(request, db, time()))
+    path = data and data["game_id"] == game_id and game.round_image(data, number, variant)
+    if not path:
+        raise HTTPException(404, "Көрініс табылмады.")
+    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @app.get("/assets/web/{asset_id}/{variant}.webp")

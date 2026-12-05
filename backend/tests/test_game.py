@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from backend import catalog, game, main, storage
+from backend import catalog, game, main, sessions, storage
+from backend.check_release import names
 
 
 def center(event):
@@ -65,8 +66,14 @@ class APITest(unittest.TestCase):
         self.assertEqual(response.status_code, code, response.text)
         return response.json()
 
-    def correct(self, state):
-        event = self.events[state["asset"]["asset_id"]]
+    def event(self, client=None):
+        """The current event of the active game, read on the server: the state does not name it."""
+        with storage.transaction() as db:
+            profile = main.digest((client or self.client).cookies[main.COOKIE])
+            return game.current(sessions.active(db, profile)[1])
+
+    def correct(self, _state=None):
+        event = self.event()
         return {"year": event["year_start"], "point": center(event)}
 
     def test_full_game_and_no_leaks(self):
@@ -156,6 +163,60 @@ class APITest(unittest.TestCase):
             for task in tasks:
                 self.assertEqual(task.result()["total_score"], 5000)
         self.assertEqual(len(self.resume()["results"]), 1)
+
+    def assert_hidden(self, state, event):
+        """Nothing in an unscored round's state can be matched to the catalog."""
+        self.assertFalse(names(state, event))
+        # Earlier rounds are scored, so only their results may link to the catalog.
+        self.assertNotIn("/assets/web/", str(dict(state, results=None)))
+
+    def test_round_panorama_is_scoped_to_the_game(self):
+        state = self.resume()
+        event = self.event()
+        self.assert_hidden(state, event)
+        asset = state["asset"]
+        self.assertEqual(set(asset), set(catalog.PUBLIC_ASSET))
+        self.assertEqual((asset["initial_yaw"], asset["initial_pitch"]), (event["initial_yaw"], event["initial_pitch"]))
+        for key, variant in catalog.VARIANTS.items():
+            self.assertEqual(asset[key], f"/api/game/{self.game_id}/1/panorama/{variant}.webp")
+            image = self.client.get(asset[key])
+            self.assertEqual(image.status_code, 200)
+            self.assertEqual(image.headers["content-type"], "image/webp")
+            self.assertEqual(image.headers["cache-control"], "private, max-age=86400")
+            self.assertEqual(image.content, (catalog.ASSETS / event["asset_id"] / f"{variant}.webp").read_bytes())
+        self.assert_hidden(self.action("ready"), event)
+        self.assert_hidden(self.action("draft", {"year": 900, "point": None, "revision": 1}), event)
+        # A later round, an unknown variant, another game id and another player get nothing.
+        base = f"/api/game/{self.game_id}"
+        for path in (f"{base}/2/panorama/desktop.webp", f"{base}/0/panorama/desktop.webp",
+                     f"{base}/1/panorama/metadata.webp", f"/api/game/{'0'*32}/1/panorama/desktop.webp"):
+            self.assertEqual(self.client.get(path).status_code, 404, path)
+        with TestClient(main.app) as other:
+            self.assertEqual(other.get(asset["panorama_desktop"]).status_code, 404)
+            other.post("/api/game")
+            self.assertEqual(other.get(asset["panorama_desktop"]).status_code, 404)
+
+        # Once scored, the result and the state reveal the event as before.
+        result = self.action("submit", self.correct())
+        self.assertEqual(result["status"], "round_result")
+        self.assertEqual(result["asset"]["asset_id"], event["asset_id"])
+        self.assertEqual(result["results"][0]["asset"]["asset_id"], event["asset_id"])
+        self.assertEqual(result["results"][0]["latitude"], event["latitude"])
+        self.assertEqual(self.client.get(asset["panorama_mobile"]).status_code, 200)
+        state = self.action("next")
+        self.assert_hidden(state, self.event())
+        self.assertEqual(state["asset"]["panorama_desktop"], f"/api/game/{self.game_id}/2/panorama/desktop.webp")
+        self.assertNotEqual(state["asset"]["asset_id"], asset["asset_id"])
+        # Earlier rounds stay available for the results page.
+        self.assertEqual(self.client.get(asset["panorama_desktop"]).status_code, 200)
+
+    def test_daily_rounds_hide_the_answer_and_practice_keeps_it(self):
+        daily = self.client.post("/api/game", json={"mode": "daily"}).json()
+        self.assert_hidden(daily, self.event())
+        practice = self.client.post("/api/game", json={"mode": "practice"}).json()
+        event = self.event()
+        self.assertEqual(practice["asset"]["asset_id"], event["asset_id"])
+        self.assertEqual(practice["asset"]["panorama_desktop"], f"/assets/web/{event['asset_id']}/desktop.webp")
 
     def test_insufficient_ready_content(self):
         with patch.object(catalog, "available", return_value=False):
