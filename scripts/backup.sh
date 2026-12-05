@@ -22,6 +22,8 @@ case $keep in '' | *[!0-9]* | 0) usage ;; esac
 mkdir -p "$dir"
 target="$dir/game-$(date -u +%Y%m%d-%H%M%S).sqlite3"
 partial="$target.partial"
+# A failed run leaves no partial copy behind.
+trap 'rm -f "$partial"' EXIT
 
 # The same backup, run by Python's sqlite3 module, which every image with the game has.
 backup_py='import sqlite3, sys
@@ -35,9 +37,12 @@ source.close()'
 if [ "$source" = "--compose" ]; then
     # The app image has no sqlite3 program. Back up inside the volume, then copy it out.
     inner=/data/.backup.sqlite3
-    docker compose exec -T app sh -c 'python -c "$1" "$DATABASE_PATH" "$2"' sh "$backup_py" "$inner"
-    docker compose cp "app:$inner" "$partial"
+    status=0
+    docker compose exec -T app sh -c 'python -c "$1" "$DATABASE_PATH" "$2"' sh "$backup_py" "$inner" &&
+        docker compose cp "app:$inner" "$partial" || status=$?
+    # Remove the copy inside the volume even when copying it out failed.
     docker compose exec -T app rm -f "$inner"
+    [ "$status" -eq 0 ] || exit "$status"
 elif command -v sqlite3 >/dev/null 2>&1; then
     [ -f "$source" ] || { echo "no database at $source" >&2; exit 1; }
     sqlite3 "$source" ".backup '$partial'"

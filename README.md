@@ -196,7 +196,7 @@ node tools/check/lessonpick.mjs
 node tools/check/sphere.mjs a1 b2 c3 d4 e5
 ```
 
-Set `APP_URL` to use a different server address or `CHROME_PATH` to use an installed Chromium executable. Screenshots are saved under `qa/`. The last command illustrates how to inspect individual panoramas by asset ID. `account.mjs`, `classroom.mjs` and `lessonpick.mjs` register test accounts. Registration allows 5 accounts per hour from one address, so for repeated runs use a fresh scratch database. `deadline.mjs` needs a server started with `ROUND_SECONDS=5` on port 8001.
+Set `APP_URL` to use a different server address or `CHROME_PATH` to use an installed Chromium executable. Screenshots are saved under `qa/`. The last command illustrates how to inspect individual panoramas by asset ID. `account.mjs`, `classroom.mjs` and `lessonpick.mjs` register test accounts. Registration allows 5 accounts per hour from one address, so for repeated runs use a fresh scratch database. `deadline.mjs` needs a server started with `ROUND_SECONDS=5` on port 8001. Every check fails if the page logs a Content-Security-Policy violation. Set `CSP_IGNORE` to a pattern for scripts injected by software on the test computer, such as an antivirus.
 
 The [release report](CHECKS.md) records 52 passing server tests, a 40-game check covering all 200 events, and validation of all 600 WebP images. Desktop and mobile browser checks used Chromium emulation.
 
