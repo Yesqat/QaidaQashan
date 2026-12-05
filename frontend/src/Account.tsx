@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { LogOut, UserRound, X } from 'lucide-react'
-import { problem, request, type User } from './api'
+import { Gamepad2, GraduationCap, LogOut, UserRound, X } from 'lucide-react'
+import { problem, request, type Role, type User } from './api'
 
 type Tab = 'register' | 'login'
 type Google = {accounts:{id:{
@@ -22,16 +22,16 @@ function loadGoogle() {
 }
 
 /** The official "Sign in with Google" button. Google returns an ID token that the server verifies. */
-function GoogleButton({clientId, onDone, onError}:{clientId:string; onDone:(user:User)=>void; onError:(text:string)=>void}) {
+function GoogleButton({clientId, role, onDone, onError}:{clientId:string; role:Role; onDone:(user:User)=>void; onError:(text:string)=>void}) {
   const ref = useRef<HTMLDivElement>(null)
-  const latest = useRef({onDone, onError})
-  latest.current = {onDone, onError}
+  const latest = useRef({onDone, onError, role})
+  latest.current = {onDone, onError, role}
   useEffect(()=>{
     let alive = true
     loadGoogle().then(google=>{
       if (!alive || !ref.current) return
       google.accounts.id.initialize({client_id:clientId, callback:async ({credential})=>{
-        try { latest.current.onDone(await request<User>('auth/google',{credential})) }
+        try { latest.current.onDone(await request<User>('auth/google',{credential, role:latest.current.role})) }
         catch (e) { latest.current.onError(problem(e,'Google арқылы кіру сәтсіз аяқталды. Қайта көріңіз.')) }
       }})
       google.accounts.id.renderButton(ref.current, {theme:'outline', size:'large', shape:'rectangular',
@@ -42,8 +42,22 @@ function GoogleButton({clientId, onDone, onError}:{clientId:string; onDone:(user
   return <div className="auth-google" ref={ref}/>
 }
 
-export function AuthForm({onDone, reason, google}:{onDone:(user:User)=>void; reason?:string; google?:string|null}) {
+/** Player or teacher. A teacher also opens lesson rooms and plays like everyone else. */
+function RoleChoice({role, setRole}:{role:Role; setRole:(role:Role)=>void}) {
+  const options = [
+    {key:'player' as const, icon:<Gamepad2/>, name:'Ойыншы', text:'Өзім ойнаймын'},
+    {key:'teacher' as const, icon:<GraduationCap/>, name:'Мұғалім', text:'Сабақ өткіземін'},
+  ]
+  return <div className="auth-role" role="radiogroup" aria-label="Сіз кімсіз?">
+    {options.map(o=><button key={o.key} type="button" role="radio" aria-checked={role===o.key} onClick={()=>setRole(o.key)}>
+      {o.icon}<span><b>{o.name}</b><small>{o.text}</small></span>
+    </button>)}
+  </div>
+}
+
+export function AuthForm({onDone, reason, google, role:initial='player'}:{onDone:(user:User)=>void; reason?:string; google?:string|null; role?:Role}) {
   const [tab,setTab] = useState<Tab>('register')
+  const [role,setRole] = useState<Role>(initial)
   const [name,setName] = useState('')
   const [email,setEmail] = useState('')
   const [password,setPassword] = useState('')
@@ -60,7 +74,7 @@ export function AuthForm({onDone, reason, google}:{onDone:(user:User)=>void; rea
     if (register && password!==repeat) { setError('Құпиясөздер сәйкес келмейді.'); return }
     setBusy(true)
     setError('')
-    const body = register ? {name:name.trim(), email:email.trim(), password} : {email:email.trim(), password}
+    const body = register ? {name:name.trim(), email:email.trim(), password, role} : {email:email.trim(), password}
     try { onDone(await request<User>('auth/'+tab, body)) }
     catch (e) { setError(problem(e,'Сервермен байланыс болмады. Қайта көріңіз.')) }
     finally { setBusy(false) }
@@ -71,8 +85,12 @@ export function AuthForm({onDone, reason, google}:{onDone:(user:User)=>void; rea
       <button type="button" role="tab" aria-selected={register} onClick={()=>choose('register')}>Тіркелу</button>
       <button type="button" role="tab" aria-selected={!register} onClick={()=>choose('login')}>Кіру</button>
     </div>
+    {register && <RoleChoice role={role} setRole={setRole}/>}
+    {register && <p className="auth-role-note">{role==='teacher'
+      ? 'Мұғалім сабақ бөлмесін ашып, оқушыларды QR-код арқылы қосады. Оқушыларға тіркелу қажет емес.'
+      : 'Мұғалім болсаңыз, осы жерде «Мұғалім» рөлін таңдаңыз.'} Рөлді кейін өзгерту мүмкін емес.</p>}
     {google && <>
-      <GoogleButton clientId={google} onDone={onDone} onError={setError}/>
+      <GoogleButton clientId={google} role={register ? role : 'player'} onDone={onDone} onError={setError}/>
       <div className="auth-or"><span>немесе эл. пошта арқылы</span></div>
     </>}
     {register && <label>Атыңыз
@@ -98,7 +116,9 @@ export function AuthForm({onDone, reason, google}:{onDone:(user:User)=>void; rea
       {busy ? 'Күте тұрыңыз…' : register ? 'Тіркелу' : 'Кіру'}
     </button>
     <small>{register
-      ? 'Тіркелгеннен кейін «Екеуара» режимі ашылады. Осы браузердегі прогресс аккаунтыңызға көшеді.'
+      ? role==='teacher'
+        ? 'Тіркелгеннен кейін «Сабақ» бөлімінде бөлме аша аласыз. Барлық ойын режимі де ашық.'
+        : 'Тіркелгеннен кейін «Екеуара» режимі ашылады. Осы браузердегі прогресс аккаунтыңызға көшеді.'
       : 'Кірген соң прогресс пен ойындарыңыз кез келген құрылғыда қолжетімді болады.'}</small>
   </form>
 }
@@ -128,8 +148,12 @@ export function AccountDialog({open, user, reason, google, onClose, onUser, onLo
       </header>
       {user
         ? <div className="account-card">
-            <UserRound/>
-            <div><strong>{user.name}</strong><small>Прогресс пен екеуара ойындар осы аккаунтқа сақталады.</small></div>
+            {user.role==='teacher' ? <GraduationCap/> : <UserRound/>}
+            <div><strong>{user.name}</strong>
+              <span className="account-role">{user.role==='teacher' ? 'Мұғалім' : 'Ойыншы'}</span>
+              <small>{user.role==='teacher'
+                ? 'Сабақ бөлмесін ашып, оқушыларды QR-код арқылы қоса аласыз. Барлық ойын режимі де ашық.'
+                : 'Прогресс пен екеуара ойындар осы аккаунтқа сақталады.'}</small></div>
             <button className="auth-logout" onClick={onLogout}><LogOut/>Шығу</button>
           </div>
         : open && <AuthForm reason={reason} google={google} onDone={onUser}/>}

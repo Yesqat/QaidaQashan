@@ -51,7 +51,36 @@ def sign_in_methods(db):
     db.execute("CREATE UNIQUE INDEX users_google ON users(google) WHERE google IS NOT NULL")
 
 
-MIGRATIONS = [profiles, accounts, sign_in_methods]
+def classrooms(db):
+    # Teachers open lesson rooms. Students join with a QR code and play without an account.
+    db.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'player'")
+    db.execute("""CREATE TABLE classes (
+        code TEXT PRIMARY KEY, teacher INTEGER NOT NULL REFERENCES users(id), title TEXT NOT NULL,
+        settings TEXT NOT NULL, data TEXT NOT NULL, status TEXT NOT NULL, created REAL NOT NULL,
+        started REAL, finished REAL, final TEXT
+    )""")
+    db.execute("CREATE INDEX class_teacher ON classes(teacher,created)")
+    db.execute("""CREATE TABLE class_players (
+        id INTEGER PRIMARY KEY, class TEXT NOT NULL REFERENCES classes(code), profile TEXT NOT NULL,
+        name TEXT NOT NULL, name_key TEXT NOT NULL, joined REAL NOT NULL,
+        UNIQUE(class,profile), UNIQUE(class,name_key)
+    )""")
+    db.execute("CREATE INDEX class_member ON class_players(profile)")
+
+
+def class_removals(db):
+    # A removed student keeps a row, so the same browser cannot rejoin, but frees the name.
+    db.execute("ALTER TABLE class_players ADD COLUMN removed REAL")
+
+
+def class_avatars(db):
+    # Lesson students pick an avatar. Two students in a lesson cannot share one.
+    db.execute("ALTER TABLE class_players ADD COLUMN avatar TEXT")
+    db.execute("""CREATE UNIQUE INDEX class_avatar ON class_players(class,avatar)
+                  WHERE avatar IS NOT NULL AND removed IS NULL""")
+
+
+MIGRATIONS = [profiles, accounts, sign_in_methods, classrooms, class_removals, class_avatars]
 
 
 def migrate(db):

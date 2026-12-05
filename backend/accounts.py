@@ -2,6 +2,7 @@
 
 Players register with a name, an e-mail address and a password, or with Google.
 Accounts created earlier with a username can still log in with it.
+Every account is a player or a teacher, chosen once at registration. Teachers can also open lesson rooms.
 """
 import hashlib
 import hmac
@@ -16,6 +17,7 @@ EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 SCRYPT = dict(n=2**14, r=8, p=1, dklen=32)
 GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
 GOOGLE_TOKENINFO = "https://oauth2.googleapis.com/tokeninfo"
+ROLES = ("player", "teacher")
 
 
 class AccountError(Exception):
@@ -38,7 +40,7 @@ def check_password(password, stored):
 
 
 def public(row):
-    return dict(id=row[0], name=row[1])
+    return dict(id=row[0], name=row[1], role=row[2])
 
 
 def clean_name(name):
@@ -62,30 +64,30 @@ def own_profile(db, profile):
     return profile
 
 
-def create(db, handle, name, email, password, google, profile, now):
+def create(db, handle, name, email, password, google, profile, now, role):
     cursor = db.execute(
-        "INSERT INTO users(handle,name,password,profile,created,email,google) VALUES (?,?,?,?,?,?,?)",
-        (handle, name, password, profile, now, email, google))
-    return dict(id=cursor.lastrowid, name=name)
+        "INSERT INTO users(handle,name,password,profile,created,email,google,role) VALUES (?,?,?,?,?,?,?,?)",
+        (handle, name, password, profile, now, email, google, role))
+    return dict(id=cursor.lastrowid, name=name, role=role)
 
 
-def register(db, name, email, password, profile, now):
+def register(db, name, email, password, profile, now, role="player"):
     name, email = clean_name(name), clean_email(email)
     if not 6 <= len(password) <= 128:
         raise AccountError("Құпиясөз кемінде 6 таңбадан тұруы керек.")
     if db.execute("SELECT 1 FROM users WHERE email=?", (email,)).fetchone():
         raise AccountError("Бұл эл. поштамен аккаунт бар. «Кіру» бөлімін ашыңыз.")
     # Old usernames cannot contain "@", so an e-mail handle never collides with them.
-    return create(db, email, name, email, hash_password(password), None, own_profile(db, profile), now)
+    return create(db, email, name, email, hash_password(password), None, own_profile(db, profile), now, role)
 
 
 def login(db, key, password):
     key = key.strip()
-    row = (db.execute("SELECT id,name,password FROM users WHERE email=?", (key.lower(),)) if "@" in key
-           else db.execute("SELECT id,name,password FROM users WHERE handle=?", (key.casefold(),))).fetchone()
-    if row and not row[2]:
+    row = (db.execute("SELECT id,name,role,password FROM users WHERE email=?", (key.lower(),)) if "@" in key
+           else db.execute("SELECT id,name,role,password FROM users WHERE handle=?", (key.casefold(),))).fetchone()
+    if row and not row[3]:
         raise AccountError("Бұл аккаунт Google арқылы ашылған. «Google арқылы кіру» батырмасын басыңыз.")
-    if not row or not check_password(password, row[2]):
+    if not row or not check_password(password, row[3]):
         raise AccountError("Эл. пошта немесе құпиясөз қате.")
     return public(row)
 
@@ -106,22 +108,24 @@ def google_claims(token, client_id, now):
     return claims
 
 
-def google(db, claims, profile, now):
-    """Log in with Google, linking an account with the same verified e-mail, or create one."""
+def google(db, claims, profile, now, role="player"):
+    """Log in with Google, linking an account with the same verified e-mail, or create one.
+
+    The role applies only to a new account. An existing account keeps its role."""
     sub = claims["sub"]
-    row = db.execute("SELECT id,name FROM users WHERE google=?", (sub,)).fetchone()
+    row = db.execute("SELECT id,name,role FROM users WHERE google=?", (sub,)).fetchone()
     if row:
         return public(row)
     verified = claims.get("email_verified") in (True, "true")
     email = (claims.get("email") or "").strip().lower() if verified else ""
     if email:
-        row = db.execute("SELECT id,name FROM users WHERE email=?", (email,)).fetchone()
+        row = db.execute("SELECT id,name,role FROM users WHERE email=?", (email,)).fetchone()
         if row:
             db.execute("UPDATE users SET google=? WHERE id=?", (sub, row[0]))
             return public(row)
     name = " ".join((claims.get("name") or email.split("@")[0] or "Ойыншы").split())[:40]
     # An empty password means this account signs in only with Google.
-    return create(db, "google:" + sub, name, email or None, "", sub, own_profile(db, profile), now)
+    return create(db, "google:" + sub, name, email or None, "", sub, own_profile(db, profile), now, role)
 
 
 def open_session(db, user_id, expires):
@@ -138,6 +142,6 @@ def current(db, token, now):
     """The logged-in player for a session token, with their private profile key."""
     if not token:
         return None
-    row = db.execute("""SELECT u.id, u.name, u.profile FROM logins l JOIN users u ON u.id=l.user
+    row = db.execute("""SELECT u.id, u.name, u.profile, u.role FROM logins l JOIN users u ON u.id=l.user
                         WHERE l.token_hash=? AND l.expires>?""", (digest(token), now)).fetchone()
-    return dict(id=row[0], name=row[1], profile=row[2]) if row else None
+    return dict(id=row[0], name=row[1], profile=row[2], role=row[3]) if row else None

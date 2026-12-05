@@ -1,9 +1,10 @@
-import { ArrowRight, Award, CalendarDays, ExternalLink, MapPin, RotateCcw, Star, Swords } from 'lucide-react'
+import { ArrowRight, Award, CalendarDays, ExternalLink, MapPin, RotateCcw, Star, Swords, Users } from 'lucide-react'
 import { dateLabel, formatScore as fmt, yearLabel, type Facts, type Game, type Result, type Start } from './api'
 import { Brand } from './Home'
 import { GuessMap } from './GuessMap'
 import { Clues } from './Clues'
 import { DuelLive } from './Duel'
+import { ClassLive } from './Class'
 
 type Props = {game:Game; busy:boolean; error:string; onRetry:()=>void; onNext:()=>void; onStart:Start; onHome:()=>void; go:(page:string)=>void}
 
@@ -81,6 +82,7 @@ function RoundResult({game,busy,onNext}:Props) {
     <div className="result-action">
       <Score result={r}/>
       {game.duel && <DuelLive code={game.duel}/>}
+      {game.class && <ClassLive code={game.class} round={game.round}/>}
       <button disabled={busy} className="qq-primary" onClick={onNext}>
         {game.round===game.round_count?'Қорытындыны көру':'Келесі раунд'}<ArrowRight/>
       </button>
@@ -92,13 +94,14 @@ function GameSummary({game,busy,onHome,onStart,go}:Props) {
   const best = Math.max(...game.results.map(r=>r.round_score))
   return <div className="summary">
     <h1>{game.daily_key?'Күндік тапсырма · '+dateLabel(game.daily_key):game.mode==='practice'?'Жаттығу қорытындысы'
-      :game.duel?'Екеуара ойын қорытындысы':'Ойын қорытындысы'}</h1>
+      :game.duel?'Екеуара ойын қорытындысы':game.class?'Сабақ қорытындысы':'Ойын қорытындысы'}</h1>
     <div className="summary-total">
       <span>Жалпы ұпай</span>
       <strong>{fmt(game.total_score)} <small>/ {fmt(game.round_count*5000)}</small></strong>
       {game.round_count>1 && <span><Star/>Ең жақсы нәтиже · {fmt(best)} ұпай</span>}
     </div>
     {game.duel && <DuelLive code={game.duel}/>}
+    {game.class && <ClassLive code={game.class} round={game.round_count}/>}
     <ol>{game.results.map(r=><li key={r.round}>
       <div className="summary-preview"><img src={r.preview} alt=""/><b>{r.round}</b></div>
       <div><h2>{r.title_kk}</h2><small>{r.location_label} · {r.source_date_text}</small></div>
@@ -108,6 +111,8 @@ function GameSummary({game,busy,onHome,onStart,go}:Props) {
       <button className="map-open" onClick={onHome} disabled={busy}>Басты бет</button>
       {game.duel
         ? <button className="qq-primary" onClick={()=>go('duel')}><Swords/>Жаңа бөлме</button>
+        : game.class
+        ? <button className="qq-primary" onClick={()=>go('class/'+game.class)}><Users/>Сабақ рейтингі</button>
         : game.mode==='daily'
         ? <button className="qq-primary" onClick={()=>go('progress')}>Жеке прогресс<ArrowRight/></button>
         : <button className="qq-primary" onClick={()=>onStart({mode:game.mode,...game.filters})} disabled={busy}><RotateCcw/>Қайта ойнау</button>}

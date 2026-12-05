@@ -53,8 +53,20 @@ For live development, keep FastAPI running on port 8000 and run `npm --prefix fr
 | Каталог · Catalog | Search and filter events, read the source notes, and revisit a panorama. |
 | Жеке прогресс · Progress | See your latest score, best score, and attempt count for each event. Choose one to practice again. |
 | Екеуара · Two players | Requires an account. One player opens a room and shares its six-character code or link. When a second registered player joins on another device, both play the same five events with their own timers and see each other's round scores and the winner. |
+| Сабақ · Lesson | A teacher opens a lesson room and shows its QR code. Up to 20 students join without an account and play the same events on their own devices. The teacher watches a live rating. |
 
-Select **Кіру** to register with your name, e-mail address and password, or continue with Google. Log in later with the same e-mail address or Google account. Accounts created earlier with a username can still log in with it. Registration keeps the anonymous progress and active game of that browser. After logging in, progress is available on any device. Passwords are hashed with scrypt, and the login session uses an HttpOnly cookie. E-mail addresses are not confirmed by a message.
+Select **Кіру** to register with your name, e-mail address and password, or continue with Google. When registering, choose **Ойыншы** (player) or **Мұғалім** (teacher). A teacher plays every mode and can also open lesson rooms. The role is chosen only at registration and cannot be changed later. Log in later with the same e-mail address or Google account. Accounts created earlier with a username can still log in with it. Registration keeps the anonymous progress and active game of that browser. After logging in, progress is available on any device. Passwords are hashed with scrypt, and the login session uses an HttpOnly cookie. E-mail addresses are not confirmed by a message.
+
+### Lessons
+
+1. A teacher selects **Сабақ** on the home page and opens a lesson room. The teacher chooses its name, an optional period, topic or region, 5 or 10 rounds, and 60–180 seconds per round.
+2. The room shows a QR code, a six-character code and a link. **Экранға шығару** enlarges the QR code for a projector.
+3. Students scan the code with a phone camera, or enter the code under **Сабақ** on the home page. They type their name, then pick one of 30 avatars in Kazakh historical dress (15 for boys, 15 for girls). Names and avatars must be unique in the lesson.
+4. The teacher selects **Ойынды бастау**, and the game opens on every student's device. Students who arrive late can still join. Each student keeps their own timer.
+5. The rating ranks students by total score and updates every few seconds. Students see it after each round. The teacher can remove a student from the lesson: that student's game stops, and their name and avatar become free.
+6. **Сабақты аяқтау** freezes the rating and closes the room to new students. Earlier lessons stay under **Менің сабақтарым**.
+
+When the site is opened on `localhost`, the QR code uses this computer's local network address, such as `http://192.168.1.20:8000`. Students' phones must be on the same Wi-Fi network, and the firewall must allow incoming connections to the server's port. Set `PUBLIC_URL` when the site has a public address.
 
 On the first visit, a notice explains that the panoramas were generated with AI and invites feedback through Telegram. It can be reopened from **Қалай ойнаймыз?**.
 
@@ -69,7 +81,7 @@ Each round awards up to **2,500 points for location** and **2,500 for time**, fo
 | Path | Responsibility |
 | --- | --- |
 | `frontend/` | React, TypeScript, and Vite. Photo Sphere Viewer renders panoramas and Leaflet displays the map. |
-| `backend/` | FastAPI, SQLite, game selection, deadlines, scoring, progress, accounts, two-player rooms, migrations, and Excel import with openpyxl. |
+| `backend/` | FastAPI, SQLite, game selection, deadlines, scoring, progress, accounts, two-player rooms, lesson rooms, migrations, and Excel import with openpyxl. |
 | `backend/manifest.json` | Published events, source references, accepted dates and locations, and links to reviewed assets. |
 | `backend/editorial/` | Source records, selection decisions, scene plans, clue coordinates, and review reports. |
 | `assets/` | Scene-specific prompts, original PNGs, and desktop, mobile, and preview WebP files with metadata and approval records. |
@@ -87,6 +99,7 @@ The root [`.env.example`](.env.example) is a reference. **The backend and `play.
 | `ROUND_SECONDS` | `120` | Duration of each timed round in seconds. |
 | `DAILY_TIMEZONE` | `Asia/Qyzylorda` | IANA time zone used to determine the daily challenge date. |
 | `GOOGLE_CLIENT_ID` | empty | OAuth client ID of a Google Cloud "Web application". When empty, the Google button is hidden. Add the site's address, such as `http://localhost:8000`, to its authorized JavaScript origins. |
+| `PUBLIC_URL` | empty | Address used in lesson QR codes, such as `https://qaidaqashan.kz`. When empty, the QR code uses the address the teacher opened, or this computer's local network address when it is `localhost`. |
 
 For example, use `$env:ROUND_SECONDS="90"` in PowerShell or `export ROUND_SECONDS=90` in a POSIX shell.
 
@@ -125,6 +138,7 @@ node tools/check/home.mjs
 node tools/check/game.mjs
 node tools/check/learn.mjs
 node tools/check/gestures.mjs
+node tools/check/classroom.mjs
 node tools/check/sphere.mjs a1 b2 c3 d4 e5
 ```
 

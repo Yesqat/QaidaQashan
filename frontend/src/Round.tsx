@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Clock, MapPin, Map, Orbit, X, Lightbulb, Focus } from 'lucide-react'
-import { action, request, type Clue, type Draft, type Game, type Point } from './api'
+import { action, ApiError, request, type Clue, type Draft, type Game, type Lesson, type Point } from './api'
 import { Brand } from './Home'
 import { PanoramaViewer } from './PanoramaViewer'
 import { GuessMap } from './GuessMap'
@@ -44,6 +44,13 @@ function MapDialog({point, change, close, seconds}:{
 
 type Phase = 'loading' | 'playing' | 'submitting' | 'error'
 
+// The teacher removed the student from the lesson: show the lesson page with the notice.
+function removed(game:Game, error:unknown) {
+  if (!(error instanceof ApiError && error.status===410 && game.class)) return false
+  location.hash = '#class/' + game.class
+  return true
+}
+
 export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=>void; home:()=>void}) {
   const practice = game.mode==='practice'
   const help = useRef<HTMLDialogElement>(null)
@@ -62,6 +69,17 @@ export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=
   const pending = useRef<number|undefined>(undefined)
 
   useEffect(()=>()=>{alive.current=false; window.clearTimeout(pending.current)},[])
+  useEffect(()=>{
+    // A lesson student learns soon if the teacher removes them, even before answering.
+    if (!game.class) return
+    const timer = setInterval(async ()=>{
+      try {
+        const lesson = await request<Lesson>('class/'+game.class)
+        if (lesson.removed && alive.current) location.hash = '#class/' + game.class
+      } catch {}
+    }, 6000)
+    return ()=>clearInterval(timer)
+  },[game.class])
 
   async function sync(kind:'ready'|'submit'|'refresh') {
     if (locked.current || !alive.current) return
@@ -78,13 +96,14 @@ export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=
       if (next?.game_id===game.game_id && next.round===game.round && next.status==='loading' && loaded.current)
         next = await action(next, 'ready')
       if (!alive.current) return
+      if (!next && game.class) { location.hash = '#class/' + game.class; return }
       if (next?.status==='playing' && loaded.current) {
         revision.current = Math.max(revision.current, next.draft.revision)
         setPhase('playing')
       } else setPhase('loading')
       show(next)
-    } catch {
-      if (alive.current) setPhase('error')
+    } catch (e) {
+      if (alive.current && !removed(game, e)) setPhase('error')
     } finally { locked.current = false }
   }
   useEffect(()=>{
@@ -112,8 +131,8 @@ export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=
       if (state.status==='round_result') {show(state); return}
       revision.current = Math.max(next.revision, state.draft.revision)
       setFailed(next.year!==state.draft.year || next.point?.lat!==state.draft.point?.lat || next.point?.lng!==state.draft.point?.lng)
-    } catch {
-      if (alive.current && next.revision===revision.current) setFailed(true)
+    } catch (e) {
+      if (alive.current && !removed(game, e) && next.revision===revision.current) setFailed(true)
     }
   }
   function update(changes:Partial<Draft>, slider=false) {

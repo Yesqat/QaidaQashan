@@ -1,0 +1,302 @@
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from backend import accounts, catalog, classes, game, main, storage
+
+
+class ClassesTest(unittest.TestCase):
+    def setUp(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch.object(storage, "DB_PATH", Path(directory) / "test.sqlite3"))
+        self.enterContext(patch.object(main, "ROUND_SECONDS", 120))
+        self.enterContext(patch.object(main, "GOOGLE_CLIENT_ID", ""))
+        self.enterContext(patch.object(main, "PUBLIC_URL", ""))
+        self.enterContext(patch.object(catalog, "available", return_value=True))
+        self.clock = self.enterContext(patch.object(main, "time", return_value=1000))
+        self.client = self.enterContext(TestClient(main.app))
+
+    def other(self):
+        return self.enterContext(TestClient(main.app))
+
+    def post(self, client, path, payload=None, status=200):
+        result = client.post(path, json=payload)
+        self.assertEqual(result.status_code, status, result.text)
+        return result.json()
+
+    def get(self, client, path, status=200):
+        result = client.get(path)
+        self.assertEqual(result.status_code, status, result.text)
+        return result.json()
+
+    def teacher(self, name="Мұғалім"):
+        client = self.other()
+        user = self.post(client, "/api/auth/register", dict(
+            name=name, email=f"{len(name)}{id(client)}@school.kz", password="secret1", role="teacher"))
+        self.assertEqual(user["role"], "teacher")
+        return client
+
+    def student_event(self, client):
+        """The current event of a student's active game, read from the database."""
+        with storage.transaction() as db:
+            profile = main.digest(client.cookies[main.COOKIE])
+            from backend import sessions
+            return game.current(sessions.active(db, profile)[1])
+
+    def play_round(self, client, state, exact=True):
+        state = self.post(client, f"/api/game/{state['game_id']}/{state['round']}/ready")
+        event = self.student_event(client)
+        answer = dict(year=event["year_start"] if exact else -499,
+                      point=dict(lat=event["latitude"], lng=event["longitude"]))
+        self.post(client, f"/api/game/{state['game_id']}/{state['round']}/submit", answer)
+        return self.post(client, f"/api/game/{state['game_id']}/{state['round']}/next")
+
+    def test_roles(self):
+        player = self.other()
+        user = self.post(player, "/api/auth/register",
+                         dict(name="Ойыншы", email="player@school.kz", password="secret1"))
+        self.assertEqual(user["role"], "player")
+        self.assertEqual(self.get(player, "/api/me")["role"], "player")
+        self.post(player, "/api/auth/register",
+                  dict(name="Ойыншы", email="p2@school.kz", password="secret1", role="admin"), status=422)
+        self.post(player, "/api/classes", dict(title="Тарих"), status=403)
+        self.get(player, "/api/classes", status=403)
+        self.post(self.client, "/api/classes", dict(title="Тарих"), status=401)
+
+        # The role is chosen only at registration. A player cannot become a teacher later.
+        self.assertIn(player.post("/api/me/role", json=dict(role="teacher")).status_code, (404, 405))
+        self.assertEqual(self.get(player, "/api/me")["role"], "player")
+        laptop = self.other()
+        self.assertEqual(self.post(laptop, "/api/auth/login",
+                                   dict(email="player@school.kz", password="secret1"))["role"], "player")
+        teacher = self.other()
+        self.post(teacher, "/api/auth/register",
+                  dict(name="Мұғалім", email="teacher@school.kz", password="secret1", role="teacher"))
+        self.assertEqual(self.get(teacher, "/api/classes"), [])
+
+        # Google applies the chosen role only when it creates the account.
+        self.enterContext(patch.object(main, "GOOGLE_CLIENT_ID", "client"))
+        claims = dict(sub="g-1", email="t@gmail.com", email_verified="true", name="Мұғалім Google")
+        verify = self.enterContext(patch.object(accounts, "google_claims", return_value=claims))
+        self.assertEqual(self.post(self.other(), "/api/auth/google",
+                                   dict(credential="x", role="teacher"))["role"], "teacher")
+        self.assertEqual(self.post(self.other(), "/api/auth/google", dict(credential="x"))["role"], "teacher")
+        verify.return_value = dict(claims, sub="g-2", email="s@gmail.com")
+        self.assertEqual(self.post(self.other(), "/api/auth/google", dict(credential="x"))["role"], "player")
+
+    def test_lesson(self):
+        teacher = self.teacher()
+        self.post(teacher, "/api/classes", dict(title=" "), status=422)
+        self.post(teacher, "/api/classes", dict(title="Тарих", rounds=7), status=422)
+        self.post(teacher, "/api/classes", dict(title="Тарих", seconds=30), status=422)
+        self.post(teacher, "/api/classes", dict(title="Тарих", topic="жоқ тақырып"), status=409)
+        room = self.post(teacher, "/api/classes", dict(title="  7-сынып   тарихы ", seconds=60))
+        code = room["code"]
+        self.assertEqual((room["title"], room["status"], room["round_count"], room["round_seconds"], room["limit"]),
+                         ("7-сынып тарихы", "waiting", 5, 60, classes.LIMIT))
+        self.assertTrue(room["teacher"])
+        self.assertEqual([r["code"] for r in self.get(teacher, "/api/classes")], [code])
+        self.post(teacher, f"/api/class/{code}/join", dict(name="Мұғалім"), status=409)
+
+        # Anyone with the code sees the lesson, but not the students' names.
+        anonymous = self.other()
+        preview = self.get(anonymous, f"/api/class/{code.lower()}")
+        self.assertEqual((preview["teacher_name"], preview["count"], preview["players"]), ("Мұғалім", 0, []))
+        self.get(anonymous, "/api/class/NOCODE", status=404)
+
+        # Students join without an account. Names are cleaned and unique in the lesson.
+        aru, dias, late = self.other(), self.other(), self.other()
+        for name in ("", "1", "Ә" * 25):
+            self.post(aru, f"/api/class/{code}/join", dict(name=name), status=422)
+        state = self.post(aru, f"/api/class/{code}/join", dict(name="  Ару  Серік "))
+        self.assertIn(main.COOKIE, aru.cookies)
+        self.assertEqual([(p["name"], p["me"]) for p in state["players"]], [("Ару Серік", True)])
+        self.assertEqual(self.post(aru, f"/api/class/{code}/join", dict(name="Басқа ат"))["me"], state["me"])
+        self.post(dias, f"/api/class/{code}/join", dict(name="ару серік"), status=409)
+        self.post(dias, f"/api/class/{code}/join", dict(name="Диас"))
+        self.assertIsNone(self.get(aru, "/api/me"))
+
+        # Nobody plays before the teacher starts, and students cannot choose filters.
+        self.post(aru, "/api/game", dict(mode="class", room=code), status=409)
+        self.post(aru, "/api/game", dict(mode="class", room=code, era="x"), status=422)
+        self.post(aru, "/api/game", dict(mode="class"), status=422)
+        self.post(anonymous, "/api/game", dict(mode="class", room=code), status=404)
+        self.post(dias, f"/api/classes/{code}/start", status=401)
+        self.post(self.teacher("Басқа мұғалім"), f"/api/classes/{code}/start", status=404)
+        self.assertEqual(self.post(teacher, f"/api/classes/{code}/start")["status"], "playing")
+
+        first = self.post(aru, "/api/game", dict(mode="class", room=code))
+        second = self.post(dias, "/api/game", dict(mode="class", room=code))
+        self.assertEqual((first["mode"], first["class"], first["round_seconds"]), ("class", code, 60))
+        self.assertNotIn("hints", first)
+        self.assertNotEqual(first["game_id"], second["game_id"])
+        self.assertEqual(self.post(aru, "/api/game", dict(mode="class", room=code))["game_id"], first["game_id"])
+
+        first = self.play_round(aru, first)
+        board = self.get(teacher, f"/api/class/{code}")
+        self.assertEqual([(p["name"], p["total"], p["rank"]) for p in board["players"]],
+                         [("Ару Серік", 5000, 1), ("Диас", 0, 2)])
+        self.assertNotIn("guess", str(board))
+        self.assertIn("share_origin", board)
+
+        # Dias leaves during round 1. The rating settles the expired round.
+        self.post(dias, f"/api/game/{second['game_id']}/1/ready")
+        self.clock.return_value += 61
+        board = self.get(aru, f"/api/class/{code}")
+        self.assertEqual(board["players"][1]["scores"], [0])
+        self.assertFalse(board["teacher"])
+        self.post(dias, f"/api/game/{second['game_id']}/1/next")
+        second = self.post(dias, "/api/game", dict(mode="class", room=code))
+
+        # A late student joins while the lesson is running. The teacher removes a third one.
+        self.post(late, f"/api/class/{code}/join", dict(name="Кеш келген"))
+        extra = self.other()
+        removed = self.post(extra, f"/api/class/{code}/join", dict(name="Артық"))["me"]
+        board = self.post(teacher, f"/api/classes/{code}/players/{removed}/remove")
+        self.assertEqual(len(board["players"]), 3)
+        self.post(extra, "/api/game", dict(mode="class", room=code), status=410)
+
+        for _ in range(4):
+            first = self.play_round(aru, first)
+        second = self.play_round(dias, second, exact=False)
+        self.assertEqual(first["status"], "game_summary")
+        board = self.post(teacher, f"/api/classes/{code}/finish")
+        self.assertEqual(board["status"], "finished")
+        totals = [p["total"] for p in board["players"]]
+        self.assertEqual(totals[0], 25000)
+        self.assertEqual(totals, sorted(totals, reverse=True))
+        self.assertEqual([p["rank"] for p in board["players"]][-1], 3)
+
+        # After the finish the rating is frozen and nobody new joins or starts.
+        self.play_round(dias, second)
+        self.assertEqual(self.get(teacher, f"/api/class/{code}")["players"], board["players"])
+        self.post(late, "/api/game", dict(mode="class", room=code), status=409)
+        self.post(self.other(), f"/api/class/{code}/join", dict(name="Жаңа"), status=409)
+        self.assertEqual(self.post(dias, "/api/game", dict(mode="class", room=code))["game_id"], second["game_id"])
+        self.post(teacher, f"/api/classes/{code}/players/{board['players'][0]['id']}/remove", status=409)
+        self.assertEqual(self.get(aru, "/api/progress")["attempts"], 5)
+
+    def test_avatars_are_unique_in_a_lesson(self):
+        self.assertEqual(len(classes.AVATARS), 30)
+        self.assertEqual(len(set(classes.AVATARS)), 30)
+        # Every avatar the server accepts has a drawing in the app, and no more.
+        drawings = (Path(__file__).parents[2] / "frontend/src/avatars.tsx").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^  '([a-z-]+)': \{", drawings, re.M), list(classes.AVATARS))
+
+        teacher = self.teacher()
+        code = self.post(teacher, "/api/classes", dict(title="Тарих"))["code"]
+        aru, dias, third, old = self.other(), self.other(), self.other(), self.other()
+        self.assertEqual(self.get(aru, f"/api/class/{code}")["taken"], [])
+        self.post(aru, f"/api/class/{code}/join", dict(name="Ару", avatar="жоқ"), status=422)
+        state = self.post(aru, f"/api/class/{code}/join", dict(name="Ару", avatar="tomyris"))
+        self.assertEqual(state["players"][0]["avatar"], "tomyris")
+        self.assertEqual(self.get(dias, f"/api/class/{code}")["taken"], ["tomyris"])
+        self.post(dias, f"/api/class/{code}/join", dict(name="Диас", avatar="tomyris"), status=409)
+        dias_id = self.post(dias, f"/api/class/{code}/join", dict(name="Диас", avatar="batyr"))["me"]
+        # Joining without an avatar still works, as before.
+        self.assertIsNone(self.post(old, f"/api/class/{code}/join", dict(name="Ескі"))["players"][-1]["avatar"])
+        board = self.get(teacher, f"/api/class/{code}")
+        self.assertEqual([p["avatar"] for p in board["players"]], ["tomyris", "batyr", None])
+        self.assertEqual(board["taken"], ["tomyris", "batyr"])
+
+        # A removed student's avatar becomes free again.
+        self.post(teacher, f"/api/classes/{code}/players/{dias_id}/remove")
+        self.post(third, f"/api/class/{code}/join", dict(name="Үшінші", avatar="batyr"))
+        self.post(teacher, f"/api/classes/{code}/start")
+        final = self.post(teacher, f"/api/classes/{code}/finish")
+        self.assertEqual([p["avatar"] for p in final["players"]], ["tomyris", None, "batyr"])
+        self.assertEqual(final["taken"], [])
+
+    def test_removed_student_leaves_the_game(self):
+        teacher = self.teacher()
+        code = self.post(teacher, "/api/classes", dict(title="Тарих", seconds=60))["code"]
+        aru, kicked = self.other(), self.other()
+        self.post(aru, f"/api/class/{code}/join", dict(name="Ару"))
+        player = self.post(kicked, f"/api/class/{code}/join", dict(name="Шығарылған"))["me"]
+        self.post(teacher, f"/api/classes/{code}/start")
+        first = self.post(aru, "/api/game", dict(mode="class", room=code))
+        state = self.post(kicked, "/api/game", dict(mode="class", room=code))
+        state = self.post(kicked, f"/api/game/{state['game_id']}/1/ready")
+
+        # The teacher removes a student in the middle of a round.
+        board = self.post(teacher, f"/api/classes/{code}/players/{player}/remove")
+        self.assertEqual([p["name"] for p in board["players"]], ["Ару"])
+        self.assertEqual(board["count"], 1)
+        event = self.student_event(kicked)
+        answer = dict(year=event["year_start"], point=dict(lat=event["latitude"], lng=event["longitude"]))
+        self.post(kicked, f"/api/game/{state['game_id']}/1/submit", answer, status=410)
+        self.post(kicked, f"/api/game/{state['game_id']}/1/draft", dict(revision=1, year=1, point=None), status=410)
+        self.assertIsNone(self.get(kicked, "/api/game"))
+        self.post(kicked, "/api/game", dict(mode="class", room=code), status=410)
+        seen = self.get(kicked, f"/api/class/{code}")
+        self.assertTrue(seen["removed"])
+        self.assertEqual((seen["players"], seen["count"]), ([], 1))
+
+        # The same browser cannot come back, but the name is free for someone else.
+        self.post(kicked, f"/api/class/{code}/join", dict(name="Басқа ат"), status=409)
+        self.post(self.other(), f"/api/class/{code}/join", dict(name="Шығарылған"))
+        self.assertEqual(self.get(teacher, "/api/classes")[0]["count"], 2)
+
+        # The removed student no longer counts for the round reveal or the rating.
+        self.play_round(aru, first)
+        state = self.get(aru, f"/api/class/{code}")
+        self.assertEqual((state["active"], state["revealed"]), (1, 1))
+        self.assertNotIn("Шығарылған", [p["name"] for p in state["players"] if p["total"]])
+        final = self.post(teacher, f"/api/classes/{code}/finish")
+        self.assertEqual(sorted(p["name"] for p in final["players"]), ["Ару", "Шығарылған"])
+        self.assertTrue(all(p["id"] != player for p in final["players"]))
+
+        # The student still plays ordinary games.
+        self.assertEqual(self.post(kicked, "/api/game", dict(mode="classic"))["mode"], "classic")
+
+    def test_round_rating_opens_after_everyone_answers(self):
+        teacher = self.teacher()
+        code = self.post(teacher, "/api/classes", dict(title="Тарих", seconds=60))["code"]
+        aru, dias, idle = self.other(), self.other(), self.other()
+        for client, name in ((aru, "Ару"), (dias, "Диас"), (idle, "Келмеген")):
+            self.post(client, f"/api/class/{code}/join", dict(name=name))
+        state = self.get(aru, f"/api/class/{code}")
+        self.assertEqual((state["revealed"], state["answered"], state["active"]), (0, [0] * 5, 0))
+        self.post(teacher, f"/api/classes/{code}/start")
+        first = self.post(aru, "/api/game", dict(mode="class", room=code))
+        second = self.post(dias, "/api/game", dict(mode="class", room=code))
+
+        # A student who never started does not hold the rating back.
+        first = self.play_round(aru, first)
+        state = self.get(aru, f"/api/class/{code}")
+        self.assertEqual((state["revealed"], state["answered"][:2], state["active"]), (0, [1, 0], 2))
+        second = self.play_round(dias, second, exact=False)
+        state = self.get(dias, f"/api/class/{code}")
+        self.assertEqual((state["revealed"], state["answered"][:2]), (1, [2, 0]))
+
+        # Dias stops after round 1. Round 2 opens a round and the grace period after Aru's answer.
+        first = self.play_round(aru, first)
+        self.assertEqual(self.get(teacher, f"/api/class/{code}")["revealed"], 1)
+        self.clock.return_value += 60 + classes.REVEAL_GRACE - 1
+        self.assertEqual(self.get(aru, f"/api/class/{code}")["revealed"], 1)
+        self.clock.return_value += 1
+        self.assertEqual(self.get(aru, f"/api/class/{code}")["revealed"], 2)
+        # Round 3 has no answer yet, so it stays closed however long it waits.
+        self.clock.return_value += 1000
+        self.assertEqual(self.get(aru, f"/api/class/{code}")["revealed"], 2)
+        self.assertEqual(self.post(teacher, f"/api/classes/{code}/finish")["revealed"], 5)
+
+    def test_limit_and_duels_unchanged(self):
+        teacher = self.teacher()
+        code = self.post(teacher, "/api/classes", dict(title="Тарих", rounds=10))["code"]
+        with patch.object(classes, "LIMIT", 2):
+            self.post(self.other(), f"/api/class/{code}/join", dict(name="Бір"))
+            self.post(self.other(), f"/api/class/{code}/join", dict(name="Екі"))
+            self.post(self.other(), f"/api/class/{code}/join", dict(name="Үш"), status=409)
+        self.assertEqual(self.get(teacher, f"/api/class/{code}")["round_count"], 10)
+        # A teacher still plays every ordinary mode, including a classic game.
+        self.assertEqual(self.post(teacher, "/api/game")["mode"], "classic")
+        self.assertEqual(self.post(teacher, "/api/duel")["status"], "waiting")
+
+
+if __name__ == "__main__":
+    unittest.main()
