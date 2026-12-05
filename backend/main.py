@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import os
 import re
@@ -16,7 +17,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from . import accounts, catalog, class_report, classes, duels, game, progress, ratelimit, sessions, storage
+from . import (accounts, catalog, class_report, classes, cleanup, duels, game, progress, ratelimit,
+               sessions, storage)
 
 ROUND_SECONDS = int(os.getenv("ROUND_SECONDS", "120"))
 if ROUND_SECONDS < 1:
@@ -67,7 +69,24 @@ async def lifespan(_app):
     # Warm the validation cache so a cold decode cannot consume any round time.
     with storage.transaction() as db:
         list(catalog.ready_events(db))
+    purge()
+    task = asyncio.create_task(purge_hourly())
     yield
+    task.cancel()
+
+
+def purge():
+    with storage.transaction(write=True) as db:
+        return cleanup.purge(db, time())
+
+
+async def purge_hourly():
+    while True:
+        await asyncio.sleep(cleanup.INTERVAL)
+        try:
+            await asyncio.to_thread(purge)
+        except Exception as exc:  # A busy database must not stop later purges.
+            print("Ескі деректерді тазалау сәтсіз аяқталды:", exc)
 
 
 app = FastAPI(lifespan=lifespan, openapi_url=None)
