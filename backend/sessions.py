@@ -48,8 +48,9 @@ def start(db, profile, mode, filters, day, now, seconds, expires, room=None):
     if previous:
         # Settle any expired draft before switching games, including its progress.
         advance(db, profile, previous_key, previous, now)
-    # Daily and two-player games are resumed by their run key instead of restarting.
-    run = day or (room and "duel:" + room["code"])
+    # Daily, two-player and lesson games are resumed by their run key instead of restarting.
+    kind = room and room.get("kind", "duel")
+    run = day or (room and kind + ":" + room["code"])
     existing = run and db.execute(
         "SELECT token_hash,data FROM games WHERE profile=? AND daily_key=?", (profile, run)
     ).fetchone()
@@ -60,7 +61,7 @@ def start(db, profile, mode, filters, day, now, seconds, expires, room=None):
         snapshot = room["snapshot"] if room else select(db, profile, mode, filters, day, seconds)
         data = game.create(snapshot, mode, filters, day)
         if room:
-            data["duel"] = room["code"]
+            data[kind] = room["code"]
         key = secrets.token_hex(32)
         db.execute("INSERT INTO games(token_hash,expires,data,profile,daily_key) VALUES(?,?,?,?,?)",
                    (key, expires, encode(data), profile, run))

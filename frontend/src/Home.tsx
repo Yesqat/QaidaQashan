@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, CircleHelp, MapPin, Rotate3D, Trophy, X, RefreshCcw, BookOpen, ChartColumn, SlidersHorizontal, Play, Lock, UserRound, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CircleHelp, MapPin, Rotate3D, Trophy, X, RefreshCcw, BookOpen, ChartColumn, SlidersHorizontal, Play, Lock, UserRound, TriangleAlert, GraduationCap } from 'lucide-react'
 import { dateLabel, lightMode, maxYear, modeName, type Facets, type Filters, type Game, type Info, type Mode, type Start, type User } from './api'
 import { AccountDialog } from './Account'
 import { Notice, noticeSeen } from './Notice'
@@ -53,13 +53,16 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
   // null keeps the account dialog closed. A reason means it opened from the two-player mode.
   const [account,setAccount] = useState<{reason?:string}|null>(null)
   const readyCount = info?.ready_count ?? 0
-  const filterCount = mode==='daily' || mode==='duel' ? 0 : keys.filter(key=>!!filters[key]).length
+  const lesson = mode==='class'
+  const teacher = user?.role==='teacher'
+  const filterCount = mode==='daily' || mode==='duel' || lesson ? 0 : keys.filter(key=>!!filters[key]).length
   const count = filterCount
     ? info?.filters.reduce((sum,group)=>sum+(matches(group,filters)?group.count:0),0)??0
     : readyCount
   const required = mode==='practice' ? 1 : 5
   const duel = mode==='duel'
-  const unavailable = mode==='daily' ? !info?.daily_available : count < required
+  // A lesson's events are chosen by the teacher when the room opens.
+  const unavailable = lesson ? false : mode==='daily' ? !info?.daily_available : count < required
   const issue = `Бұл режимге кемінде ${required} оқиға қажет. ${filterCount?'Сүзгіге сай':'Жинақта'} ${count} оқиға бар.`
   const nav = <>
     <button onClick={()=>go('catalog')} disabled={!info}><BookOpen/>Каталог</button>
@@ -77,33 +80,38 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
     </header>
     <section className="welcome">
       <div className="eyebrow"><span className="flourish" aria-hidden="true"/>
-        {mode==='practice'?'Таймерсіз': '5 раунд'} <b>·</b>
-        {mode==='daily' && info ? dateLabel(info.daily_key) : duel ? 'Екі ойыншы' : 'Қазақстан тарихы'}
+        {mode==='practice'?'Таймерсіз': lesson ? '20 оқушыға дейін' : '5 раунд'} <b>·</b>
+        {mode==='daily' && info ? dateLabel(info.daily_key) : duel ? 'Екі ойыншы' : lesson ? 'Сынып бөлмесі' : 'Қазақстан тарихы'}
       </div>
       <h1>Тарихтың ішінде тұрсыз.<span>Қайда? <em>Қашан?</em></span></h1>
       <p>360° көріністі зерттеңіз. Бейнеленген жер<br className="desktop-break"/> мен оқиға жылын табыңыз.</p>
       <div className="mode-select" role="group" aria-label="Ойын режимі">
-        {(['classic','practice','daily','duel'] as const).map(key=>
+        {(['classic','practice','daily','duel','class'] as const).map(key=>
           <button key={key} aria-pressed={key===mode} onClick={()=>setMode(key)}>
             {key==='classic'?'Классика':key==='duel'?'Екеуара':modeName[key]}
+            {key==='class' && <GraduationCap className="mode-lock" aria-hidden="true"/>}
             {key==='duel' && !user && <Lock className="mode-lock" aria-label="тіркелу керек"/>}
           </button>)}
       </div>
       <div className="home-cta">
-        <button className="begin" disabled={busy || unavailable} onClick={()=>duel
+        <button className="begin" disabled={busy || unavailable} onClick={()=>lesson ? go('class') : duel
           ? user ? go('duel') : setAccount({reason:duelReason})
           : onStart({mode,...(filterCount?filters:{})})}>
           {busy?'Жүктелуде…': mode==='classic'?'Ойынды бастау':mode==='practice'?'Жаттығуды бастау'
+            :lesson?(teacher?'Сабақ бөлмелері':'Сабаққа қосылу')
             :duel?(user?'Бөлмеге өту':'Тіркеліп ойнау'):'Тапсырманы ашу'}
           <ArrowRight size={22}/>
         </button>
-        {mode!=='daily' && !duel && <button className="filter-btn" aria-label="Сүзгілер" onClick={()=>options.current?.showModal()}>
+        {mode!=='daily' && !duel && !lesson && <button className="filter-btn" aria-label="Сүзгілер" onClick={()=>options.current?.showModal()}>
           <SlidersHorizontal/><span>Сүзгілер</span>{filterCount>0 && <b>{filterCount}</b>}
         </button>}
       </div>
       {mode==='daily' && <small>Бүгін барлық ойыншыға бірдей бес оқиға беріледі.</small>}
       {mode==='practice' && <small>Бір көріністі асықпай қарап, белгілерге қатысты көмек алыңыз.</small>}
       {duel && <small>Екі ойыншыға бірдей бес оқиға беріледі. Әрқайсыңыз өз құрылғыңызда ойнайсыз.</small>}
+      {lesson && <small>{teacher
+        ? 'Сабақ бөлмесін ашып, оқушыларды QR-код арқылы қосыңыз. Рейтинг экраныңызда жаңарып тұрады.'
+        : 'Мұғалім берген QR-кодты сканерлеңіз немесе сабақ кодын енгізіңіз. Оқушыларға тіркелу қажет емес.'}</small>}
       {current && <div className="resume">
         <button disabled={busy} onClick={resume}><Play size={16}/>
           {current.status==='round_result'?'Нәтижеге оралу':'Ойынды жалғастыру'}

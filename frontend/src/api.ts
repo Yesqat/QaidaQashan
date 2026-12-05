@@ -9,11 +9,12 @@ export type Asset = {
   initial_yaw: number
   initial_pitch: number
 }
-export type Mode = 'classic' | 'practice' | 'daily' | 'duel'
+export type Mode = 'classic' | 'practice' | 'daily' | 'duel' | 'class'
 export type Facets = {era:string; topic:string; region:string}
 export type Filters = Partial<Facets> & {canonical_event_id?:string}
 export type Start = (options: Filters & {mode:Mode; room?:string})=>void
-export type User = {id:number; name:string}
+export type Role = 'player' | 'teacher'
+export type User = {id:number; name:string; role:Role}
 export type Player = {
   name: string
   me: boolean
@@ -32,6 +33,44 @@ export type Room = {
   expires: number | null
   server_time: number
 }
+export type Student = {
+  id: number
+  name: string
+  /** The lesson avatar id, see avatars.tsx. Students who joined before avatars have none. */
+  avatar?: string | null
+  me: boolean
+  rank: number
+  status: 'joined' | Game['status']
+  round: number
+  scores: number[]
+  total: number
+  finished: boolean
+}
+/** A lesson room. Students and the teacher see the rating; others see only the summary. */
+export type Lesson = {
+  code: string
+  title: string
+  teacher_name: string
+  status: 'waiting' | 'playing' | 'finished'
+  round_count: number
+  round_seconds: number
+  filters: Partial<Facets>
+  limit: number
+  count: number
+  teacher: boolean
+  me: number | null
+  players: Student[]
+  // Rounds of the rating students may see, and how many students answered each round.
+  revealed?: number
+  answered?: number[]
+  active?: number
+  share_origin?: string | null
+  /** The teacher removed this browser from the lesson. */
+  removed?: boolean
+  /** Avatars other students in the lesson already chose. */
+  taken?: string[]
+}
+export type LessonItem = {code:string; title:string; status:Lesson['status']; created:number; count:number}
 export type Card = Facets & {
   canonical_event_id: string
   difficulty: 'easy' | 'medium' | 'hard'
@@ -96,6 +135,7 @@ export type Game = {
   filters: Filters
   daily_key: string|null
   duel?: string
+  class?: string
   round_count: number
   hints?: Clue[]
   round: number
@@ -116,7 +156,7 @@ export type Info = {
   daily_available: boolean
   google_client_id: string | null
 }
-export const modeName = {classic:'Классикалық ойын', daily:'Күндік тапсырма', practice:'Жаттығу', duel:'Екеуара ойын'}
+export const modeName = {classic:'Классикалық ойын', daily:'Күндік тапсырма', practice:'Жаттығу', duel:'Екеуара ойын', class:'Сабақ'}
 export const dateLabel = (key:string) => key.split('-').reverse().join('.')
 export const lightMode = () => {
   try { return localStorage.getItem('qq-light')==='1' } catch { return false }

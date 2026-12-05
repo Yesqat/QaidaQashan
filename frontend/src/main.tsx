@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { request, action, type Game, type Info, type Mode, type Start, type Filters, type User } from './api'
+import { request, action, ApiError, type Game, type Info, type Mode, type Start, type Filters, type User } from './api'
 import './global.css'
 import './game.css'
 import './learn.css'
@@ -11,6 +11,7 @@ const Round = lazy(() => import('./Round'))
 const Results = lazy(() => import('./Results'))
 const Library = lazy(() => import('./Library'))
 const Duel = lazy(() => import('./Duel'))
+const Classroom = lazy(() => import('./Class'))
 
 function Loading() {
   return <main className="qq-wait" role="status"><Brand/>Жүктелуде…</main>
@@ -55,7 +56,11 @@ function App() {
       if (target==='game') go(value?'game':'home')
       else if (!location.hash) go(value?'game':'home',true)
     }
-    catch { setError('Ойын күйі жүктелмеді. Сервермен байланысты тексеріп, қайта көріңіз.') }
+    catch (e) {
+      // A student removed from the lesson sees the notice on the lesson page.
+      if (e instanceof ApiError && e.status===410 && game?.class) go('class/'+game.class)
+      else setError('Ойын күйі жүктелмеді. Сервермен байланысты тексеріп, қайта көріңіз.')
+    }
     finally { setBusy(false) }
   }
   function resume(target?:string) {
@@ -100,8 +105,8 @@ function App() {
     signIn(null)
   }
   const start:Start = options => {
-    // Daily and two-player games can be resumed later, so leaving them needs no warning.
-    if (unfinished && game.mode!=='daily' && game.mode!=='duel' &&
+    // Daily, two-player and lesson games can be resumed later, so leaving them needs no warning.
+    if (unfinished && game.mode!=='daily' && game.mode!=='duel' && game.mode!=='class' &&
       !window.confirm('Ағымдағы ойын аяқталмады. Жаңа ойынды бастасаңыз, тек аяқталған раундтардың нәтижесі сақталады. Жалғастырасыз ба?')) return
     setMode(options.mode)
     void run(()=>request<Game>('game', options),'game')
@@ -112,6 +117,8 @@ function App() {
     return <Library key={page} page={page} info={info} search={search} setSearch={setSearch} user={user} {...shared}/>
   if (/^duel(\/|$)/.test(page))
     return <Duel page={page} user={user} onUser={signIn} google={info?.google_client_id} {...shared}/>
+  if (/^class(\/|$)/.test(page))
+    return <Classroom page={page} user={user} info={info} onUser={signIn} google={info?.google_client_id} {...shared}/>
   if (page!=='game' || !game) return <Home {...shared} info={info} mode={mode} setMode={setMode}
     user={user} onUser={signIn} onLogout={signOut}
     filters={filters} setFilters={setFilters} current={unfinished || game?.status==='round_result'?game:null}

@@ -93,6 +93,8 @@ class AccountsTest(unittest.TestCase):
         self.assertEqual(self.post(self.client, "/api/auth/login", dict(email="АСАН", password="secret1"))["name"], "Асан")
 
     def test_google_sign_in(self):
+        # The server's own GOOGLE_CLIENT_ID must not leak into this test.
+        self.enterContext(patch.object(main, "GOOGLE_CLIENT_ID", ""))
         self.post(self.client, "/api/auth/google", dict(credential="token"), status=404)
         self.assertIsNone(self.client.get("/api/info").json()["google_client_id"])
         self.enterContext(patch.object(main, "GOOGLE_CLIENT_ID", "client.apps.googleusercontent.com"))

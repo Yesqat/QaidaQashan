@@ -2,6 +2,7 @@ import hashlib
 import os
 import re
 import secrets
+import socket
 from contextlib import asynccontextmanager
 from datetime import datetime
 from time import time
@@ -14,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from . import accounts, catalog, duels, game, progress, sessions, storage
+from . import accounts, catalog, classes, duels, game, progress, sessions, storage
 
 ROUND_SECONDS = int(os.getenv("ROUND_SECONDS", "120"))
 if ROUND_SECONDS < 1:
@@ -25,6 +26,9 @@ COOKIE = "qq_session"
 LOGIN = "qq_login"
 # OAuth client ID of a Google Cloud "Web application". Empty hides the Google button.
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+# The address students open from a lesson QR code, such as https://qaidaqashan.kz.
+# Empty means this server's own address, or its local network address when opened on localhost.
+PUBLIC_URL = os.getenv("PUBLIC_URL", "").strip().rstrip("/")
 DIST = storage.ROOT / "frontend" / "dist"
 
 
@@ -88,7 +92,7 @@ class Submit(Input):
 
 
 class Start(Input):
-    mode: Literal["classic", "practice", "daily", "duel"] = "classic"
+    mode: Literal["classic", "practice", "daily", "duel", "class"] = "classic"
     era: str | None = None
     topic: str | None = None
     region: str | None = None
@@ -96,10 +100,14 @@ class Start(Input):
     room: str | None = Field(default=None, max_length=16)
 
 
+Role = Literal["player", "teacher"]
+
+
 class Registration(Input):
     name: str = Field(max_length=80)
     email: str = Field(max_length=320)
     password: str = Field(max_length=256)
+    role: Role = "player"
 
 
 class Credentials(Input):
@@ -110,6 +118,22 @@ class Credentials(Input):
 
 class GoogleToken(Input):
     credential: str = Field(max_length=8192)
+    # Used only when Google sign-in creates a new account.
+    role: Role = "player"
+
+
+class Lesson(Input):
+    title: str = Field(max_length=200)
+    era: str | None = Field(default=None, max_length=200)
+    topic: str | None = Field(default=None, max_length=200)
+    region: str | None = Field(default=None, max_length=200)
+    rounds: Literal[5, 10] = 5
+    seconds: Literal[60, 90, 120, 180] = 120
+
+
+class Student(Input):
+    name: str = Field(max_length=80)
+    avatar: str | None = Field(default=None, max_length=40)
 
 
 def digest(token):
@@ -135,6 +159,46 @@ def require_login(request, db, now):
     if not user:
         raise HTTPException(401, "Екі адамдық режим үшін тіркеліңіз немесе аккаунтқа кіріңіз.")
     return user
+
+
+def require_teacher(request, db, now):
+    user = viewer(request, db, now)
+    if not user:
+        raise HTTPException(401, "Сабақ бөлмесін ашу үшін мұғалім ретінде аккаунтқа кіріңіз.")
+    if user["role"] != "teacher":
+        raise HTTPException(403, "Бұл бөлім мұғалім ретінде тіркелген аккаунттарға арналған.")
+    return user
+
+
+def known_token(db, token):
+    """An anonymous token this server issued: it has played, or joined a lesson."""
+    profile = token and digest(token)
+    return bool(profile and (
+        db.execute("SELECT 1 FROM profiles WHERE token_hash=?", (profile,)).fetchone()
+        or db.execute("SELECT 1 FROM class_players WHERE profile=?", (profile,)).fetchone()))
+
+
+def lan_address():
+    """This computer's address in the local network. A UDP connect sends no packets."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("10.255.255.255", 1))
+            address = probe.getsockname()[0]
+    except OSError:
+        return None
+    return None if address.startswith("127.") else address
+
+
+def share_origin(request):
+    """Where students' phones can open this site. None means the address the teacher uses."""
+    if PUBLIC_URL:
+        return PUBLIC_URL
+    if request.url.hostname in ("localhost", "127.0.0.1", "::1"):
+        address = lan_address()
+        if address:
+            port = f":{request.url.port}" if request.url.port else ""
+            return f"{request.url.scheme}://{address}{port}"
+    return None
 
 
 def retain_cookie(request, response, token, name=COOKIE):
@@ -188,7 +252,7 @@ def history(request: Request):
 def me(request: Request):
     with storage.transaction() as db:
         user = viewer(request, db, time())
-        return user and dict(id=user["id"], name=user["name"])
+        return user and dict(id=user["id"], name=user["name"], role=user["role"])
 
 
 def anonymous_profile(request, db):
@@ -216,7 +280,7 @@ def register(request: Request, response: Response, body: Registration):
         now = time()
         profile = anonymous_profile(request, db)
         try:
-            user = accounts.register(db, body.name, body.email, body.password, profile, now)
+            user = accounts.register(db, body.name, body.email, body.password, profile, now, body.role)
         except accounts.AccountError as error:
             raise HTTPException(409, str(error))
         return signed_in(request, response, db, user, profile, now)
@@ -244,7 +308,7 @@ def google_login(request: Request, response: Response, body: GoogleToken):
         raise HTTPException(401, str(error))
     with storage.transaction(write=True) as db:
         profile = anonymous_profile(request, db)
-        user = accounts.google(db, claims, profile, now)
+        user = accounts.google(db, claims, profile, now, body.role)
         return signed_in(request, response, db, user, profile, now)
 
 
@@ -295,6 +359,93 @@ def room_state(request: Request, code: str):
         return duels.view(db, user, room, now)
 
 
+def lesson(fn):
+    """Run a lesson action under the write lock and turn room errors into HTTP errors."""
+    with storage.transaction(write=True) as db:
+        try:
+            return fn(db, time())
+        except duels.RoomError as error:
+            raise room_error(error)
+
+
+@app.get("/api/classes")
+def my_lessons(request: Request):
+    with storage.transaction() as db:
+        return classes.listing(db, require_teacher(request, db, time()))
+
+
+@app.post("/api/classes")
+def open_lesson(request: Request, body: Lesson):
+    def run(db, now):
+        teacher = require_teacher(request, db, now)
+        filters = {k: v for k, v in body.model_dump(include={"era", "topic", "region"}).items() if v}
+        room = classes.create(db, teacher, body.title, filters, body.rounds, body.seconds, now)
+        return dict(classes.view(db, room, now, teacher=True), share_origin=share_origin(request))
+    return lesson(run)
+
+
+def teacher_action(request, code, change):
+    def run(db, now):
+        room = classes.owned(db, require_teacher(request, db, now), code)
+        change(db, room, now)
+        return dict(classes.view(db, room, now, teacher=True), share_origin=share_origin(request))
+    return lesson(run)
+
+
+@app.post("/api/classes/{code}/start")
+def start_lesson(request: Request, code: str):
+    return teacher_action(request, code, classes.start)
+
+
+@app.post("/api/classes/{code}/finish")
+def finish_lesson(request: Request, code: str):
+    return teacher_action(request, code, classes.finish)
+
+
+@app.post("/api/classes/{code}/players/{player}/remove")
+def remove_student(request: Request, code: str, player: int):
+    return teacher_action(request, code, lambda db, room, now: classes.remove(db, room, player, now))
+
+
+@app.get("/api/class/{code}")
+def lesson_state(request: Request, code: str):
+    # A write lock lets the rating settle a student's expired round.
+    def run(db, now):
+        room = classes.find(db, code)
+        user = viewer(request, db, now)
+        if user and user["id"] == room["teacher"]:
+            return dict(classes.view(db, room, now, teacher=True), share_origin=share_origin(request))
+        profile = profile_key(request, db, now)
+        if classes.excluded(db, room["code"], profile):
+            return dict(classes.summary(db, room), removed=True)
+        me = classes.member(db, room, profile)
+        return classes.view(db, room, now, me) if me else classes.summary(db, room)
+    return lesson(run)
+
+
+@app.post("/api/class/{code}/join")
+def join_lesson(request: Request, response: Response, code: str, body: Student):
+    token = request.cookies.get(COOKIE)
+
+    def run(db, now):
+        nonlocal token
+        user = viewer(request, db, now)
+        if user:
+            profile, token = user["profile"], None
+        else:
+            # Students need no account. Their browser keeps an anonymous profile.
+            if not known_token(db, token):
+                token = secrets.token_urlsafe(32)
+            profile = digest(token)
+        room = classes.find(db, code)
+        me = classes.join(db, room, profile, body.name, now, user, body.avatar)
+        return classes.view(db, room, now, me)
+    state = lesson(run)
+    if token:
+        retain_cookie(request, response, token)
+    return state
+
+
 @app.post("/api/game")
 def create(request: Request, response: Response, options: Start | None = None):
     options = options or Start()
@@ -303,10 +454,12 @@ def create(request: Request, response: Response, options: Start | None = None):
         raise HTTPException(422, "Күндік тапсырмаға сүзгі қолданылмайды.")
     if options.mode == "duel" and filters:
         raise HTTPException(422, "Екі адамдық ойынға сүзгі қолданылмайды.")
+    if options.mode == "class" and filters:
+        raise HTTPException(422, "Сабақ ойынының сүзгісін мұғалім таңдайды.")
     if options.canonical_event_id and options.mode != "practice":
         raise HTTPException(422, "Жеке оқиғаны жаттығуда таңдауға болады.")
-    if bool(options.room) != (options.mode == "duel"):
-        raise HTTPException(422, "Бөлме коды тек екі адамдық режимде беріледі.")
+    if bool(options.room) != (options.mode in ("duel", "class")):
+        raise HTTPException(422, "Бөлме коды тек екі адамдық режимде және сабақта беріледі.")
     token = request.cookies.get(COOKIE)
     with storage.transaction(write=True) as db:
         now = time()
@@ -323,9 +476,14 @@ def create(request: Request, response: Response, options: Start | None = None):
         if user:
             profile, token = user["profile"], None
         else:
-            if not token or not db.execute("SELECT 1 FROM profiles WHERE token_hash=?", (digest(token),)).fetchone():
+            if not known_token(db, token):
                 token = secrets.token_urlsafe(32)
             profile = digest(token)
+        if options.mode == "class":
+            try:
+                room = classes.playable(db, options.room, profile)
+            except duels.RoomError as error:
+                raise room_error(error)
         day = day_key(now) if options.mode == "daily" else None
         try:
             data = sessions.start(db, profile, options.mode, filters, day, now,
@@ -346,6 +504,11 @@ def act(request, action, game_id=None, number=None, payload=None):
         now = time()
         profile = profile_key(request, db, now)
         key, data = sessions.active(db, profile)
+        if data and data.get("class") and classes.excluded(db, data["class"], profile):
+            # The teacher removed this student: the lesson game stops for good.
+            if action == "resume":
+                return None
+            raise HTTPException(410, classes.REMOVED)
         if not data and action == "resume":
             return None
         if not data or (game_id is not None and game_id != data["game_id"]):
