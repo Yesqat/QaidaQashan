@@ -131,11 +131,47 @@ class LifecycleTest(unittest.TestCase):
         # Signing in with the same Google account later opens a new, empty account.
         self.assertEqual(self.post(self.other(), "/api/auth/google", dict(credential="token"))["name"], "Дана")
 
-    def test_teacher_account_is_not_deleted_yet(self):
-        self.register(self.client, "Мұғалім", "teacher@school.kz", role="teacher")
-        result = self.post(self.client, "/api/account/delete", dict(password="secret1"), status=409)
-        self.assertIn("Мұғалім", result["detail"])
-        self.assertEqual(self.get(self.client, "/api/me")["role"], "teacher")
+    def test_teacher_deletes_account_with_lessons(self):
+        teacher, other = self.client, self.other()
+        self.register(teacher, "Мұғалім", "teacher@school.kz", role="teacher")
+        self.register(other, "Басқа мұғалім", "other@school.kz", role="teacher")
+        finished = self.post(teacher, "/api/classes", dict(title="Аяқталған"))["code"]
+        waiting = self.post(teacher, "/api/classes", dict(title="Күтіп тұр"))["code"]
+        kept = self.post(other, "/api/classes", dict(title="Басқа сабақ"))["code"]
+        aru, dias = self.other(), self.other()
+        self.post(aru, f"/api/class/{finished}/join", dict(name="Ару"))
+        self.post(aru, f"/api/class/{kept}/join", dict(name="Ару"))
+        self.post(dias, f"/api/class/{waiting}/join", dict(name="Диас"))
+        self.post(teacher, f"/api/classes/{finished}/start")
+        self.post(other, f"/api/classes/{kept}/start")
+        aru_profile = main.digest(aru.cookies[main.COOKIE])
+        self.play_round(aru, self.post(aru, "/api/game", dict(mode="class", room=kept)))
+        self.play_round(aru, self.post(aru, "/api/game", dict(mode="class", room=finished)))
+        kept_report = self.get(other, f"/api/classes/{kept}/report")
+
+        # Not while students play: the teacher finishes the lesson first.
+        result = self.post(teacher, "/api/account/delete", dict(password="secret1"), status=409)
+        self.assertIn("сабақты аяқтаңыз", result["detail"])
+        self.assertEqual(self.get(teacher, "/api/me")["role"], "teacher")
+        self.post(teacher, "/api/account/delete", dict(password="wrong-1"), status=403)
+        self.post(teacher, f"/api/classes/{finished}/finish")
+
+        self.assertIsNone(self.post(teacher, "/api/account/delete", dict(password="secret1")))
+        self.assertIsNone(self.get(teacher, "/api/me"))
+        for code in (finished, waiting):
+            self.get(aru, f"/api/class/{code}", status=404)
+            self.assertEqual(self.rows("SELECT COUNT(*) FROM class_players WHERE class=?", code), [(0,)])
+            self.assertEqual(self.rows("SELECT COUNT(*) FROM games WHERE daily_key=?", f"class:{code}"), [(0,)])
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM classes"), [(1,)])
+        self.assertEqual(self.rows("SELECT name,email FROM users WHERE id=?", 1), [(accounts.DELETED_NAME, None)])
+        # Students keep their progress, and another teacher's lesson is untouched.
+        self.assertEqual(len(self.rows("SELECT * FROM attempts WHERE profile=?", aru_profile)), 2)
+        self.assertEqual(self.get(aru, "/api/progress")["played_count"], 2)
+        self.assertEqual(self.get(other, f"/api/classes/{kept}/report"), kept_report)
+        # The student whose active game was in the deleted lesson can start a new game.
+        self.assertIsNone(self.get(aru, "/api/game"))
+        self.post(aru, "/api/game", dict(mode="classic"))
+        self.register(self.other(), "Мұғалім", "teacher@school.kz", role="teacher")
 
     def test_password_reset_is_off_by_default(self):
         self.assertFalse(self.get(self.client, "/api/info")["password_reset"])

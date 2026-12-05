@@ -486,8 +486,6 @@ def delete_account(request: Request, response: Response, body: Deletion):
         user = viewer(request, db, now)
     if not user:
         raise HTTPException(401, "Алдымен аккаунтқа кіріңіз.")
-    if user["role"] == "teacher":
-        raise HTTPException(409, "Мұғалім аккаунтын әзірге осы жерден жою мүмкін емес.")
     limit(request, ("login", "", ratelimit.LOGIN_IP),
           shared=[("delete-account", str(user["id"]), ratelimit.LOGIN_ACCOUNT)])
     claims = None
@@ -505,6 +503,11 @@ def delete_account(request: Request, response: Response, body: Deletion):
             accounts.confirm(db, user["id"], body.password, claims, now)
         except accounts.AccountError as error:
             raise HTTPException(403, str(error))
+        if user["role"] == "teacher":
+            # Students would lose a game in progress. The teacher finishes the lesson first.
+            if classes.running(db, user["id"]):
+                raise HTTPException(409, "Алдымен жүріп жатқан сабақты аяқтаңыз. Содан кейін аккаунтты жоюға болады.")
+            classes.delete_all(db, user["id"])
         accounts.delete(db, user["id"])
     response.delete_cookie(LOGIN, path="/api")
     return None

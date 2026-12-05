@@ -171,9 +171,6 @@ function DeleteAccount({user, google, onDeleted}:{user:User; google?:string|null
   const [password,setPassword] = useState('')
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
-  if (user.role==='teacher')
-    return <p className="account-delete-note">Мұғалім аккаунтын әзірге осы жерден жою мүмкін емес.
-      Сайт иесіне хабарласыңыз. Байланыс деректері {PRIVACY}.</p>
   if (!open) return <button className="account-delete-open" onClick={()=>setOpen(true)}><Trash2/>Аккаунтты жою</button>
   async function remove(body:{password?:string; credential?:string}) {
     setBusy(true)
@@ -188,8 +185,12 @@ function DeleteAccount({user, google, onDeleted}:{user:User; google?:string|null
   const cancel = <button type="button" onClick={()=>{setOpen(false); setPassword(''); setError('')}}>Бас тарту</button>
   return <form className="account-delete" onSubmit={e=>{e.preventDefault(); void remove({password})}}>
     <h3>Аккаунтты жою</h3>
-    <p>Аккаунтыңыздың аты мен поштасы, жеке прогресіңіз бен ойындарыңыз біржола өшіріледі. Сабақ пен екеуара
-      ойындағы ұпайларыңыз мұғалімнің есебінде және қарсыласыңызда атсыз қалады. Бұл әрекетті қайтару мүмкін емес.</p>
+    {user.role==='teacher'
+      ? <p>Аккаунтыңыздың аты мен поштасы, жеке прогресіңіз бен ойындарыңыз біржола өшіріледі. Барлық сабағыңыз
+          оқушылар тізімімен және нәтижелерімен бірге өшеді, есептерін қайта ашу мүмкін болмайды. Қажет болса, алдымен
+          Excel есебін жүктеп алыңыз. Жүріп жатқан сабақты алдымен аяқтаңыз. Бұл әрекетті қайтару мүмкін емес.</p>
+      : <p>Аккаунтыңыздың аты мен поштасы, жеке прогресіңіз бен ойындарыңыз біржола өшіріледі. Сабақ пен екеуара
+          ойындағы ұпайларыңыз мұғалімнің есебінде және қарсыласыңызда атсыз қалады. Бұл әрекетті қайтару мүмкін емес.</p>}
     {user.has_password!==false
       ? <>
         <label>Растау үшін құпиясөзді жазыңыз

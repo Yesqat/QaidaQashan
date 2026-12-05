@@ -156,6 +156,24 @@ def listing(db, teacher):
             for code, title, status, created, count in rows]
 
 
+def running(db, teacher_id):
+    """Whether the teacher has a lesson that students are playing now."""
+    return bool(db.execute("SELECT 1 FROM classes WHERE teacher=? AND status='playing'", (teacher_id,)).fetchone())
+
+
+def delete_all(db, teacher_id):
+    """Delete a teacher's lessons with their students and lesson games, when the account is deleted.
+
+    Students' answers stay in their own progress records. A student whose active game was a deleted
+    lesson game simply has no active game."""
+    codes = [code for (code,) in db.execute("SELECT code FROM classes WHERE teacher=?", (teacher_id,))]
+    for code in codes:
+        db.execute("DELETE FROM games WHERE daily_key=?", (run_key(code),))
+        db.execute("DELETE FROM class_players WHERE class=?", (code,))
+        db.execute("DELETE FROM classes WHERE code=?", (code,))
+    return len(codes)
+
+
 def owned(db, teacher, code):
     room = load(db, code)
     if not room or room["teacher"] != teacher["id"]:

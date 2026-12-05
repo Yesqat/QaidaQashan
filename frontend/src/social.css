@@ -38,12 +38,11 @@
 .auth-form .auth-link {justify-self:start;width:auto;min-height:32px;padding:0;background:none;color:#775523;font-size:14px;text-decoration:underline}
 .auth-form .auth-link:hover {background:none;color:#142f32}
 .auth-done {padding:12px 14px;border-radius:10px;background:#e3f0e8;color:#1d4b37;font-size:14px;line-height:1.5}
-.auth-form small a,.account-delete-note a {color:inherit}
+.auth-form small a {color:inherit}
 .account-card .account-delete-open {grid-column:1/-1;justify-self:center;width:auto;min-height:36px;margin-top:6px;gap:6px;
   background:none;color:#8a3a22;font-size:13px}
 .account-card .account-delete-open:hover {background:#fbeee4}
 .account-delete-open svg {width:16px;height:16px}
-.account-delete-note {grid-column:1/-1;margin:10px 0 0;color:#56635f;font-size:13px;line-height:1.45}
 .account-delete {grid-column:1/-1;display:grid;gap:12px;margin-top:14px;padding:14px;border-radius:12px;background:#fbeee4}
 .account-delete h3 {margin:0;font-size:16px;color:#7e3019}
 .account-delete p {margin:0;font-size:13.5px;line-height:1.5;color:#3d2a20}
