@@ -1,0 +1,14 @@
+{
+  "name": "QaidaQashan · Қазақстан тарихы",
+  "short_name": "QaidaQashan",
+  "description": "Қазақстан тарихы туралы ойын: 360° көріністен оқиғаның қай жерде және қай жылы болғанын табыңыз.",
+  "lang": "kk",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f1e8",
+  "theme_color": "#142f32",
+  "icons": [
+    {"src": "/mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

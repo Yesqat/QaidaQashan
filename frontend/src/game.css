@@ -133,6 +133,9 @@
 .qq-map .map-switch {right:12px;font-size:13px;padding:0 12px}
 .map-source {position:absolute;bottom:0;right:0;background:white;padding:2px 7px;font-size:12px;color:#074e56}
 .tile-error {position:absolute;bottom:32px;left:10px;right:10px;justify-content:space-between;box-shadow:var(--shade)}
+/* The outlines fill the whole map, so their state sits in the middle, clear of the buttons. */
+.tile-error.atlas-state {top:50%;bottom:auto;transform:translateY(-50%);min-height:40px}
+.tile-error.atlas-loading {color:var(--ink);background:white;justify-content:center}
 .atlas-name {
   display:flex!important;align-items:center;gap:3px;font-size:12px;font-weight:580;
   color:#36433f;text-shadow:1px 1px 2px white,-1px -1px 2px white

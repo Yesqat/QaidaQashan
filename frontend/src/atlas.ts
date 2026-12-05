@@ -1,5 +1,4 @@
 import L from 'leaflet'
-import shapes from './atlas.geojson?raw'
 
 // Natural Earth 1:50m, simplified. Labels refer to present-day places.
 const colors: Record<string,L.PathOptions> = {
@@ -52,8 +51,23 @@ const labels: Label[] = [
   ['Амангелді',50.19,65.19,7],['Торғай',49.63,63.5,6],['Зеренді',52.9,69.15,7],
 ]
 const wideNames = new Set(['Астана','Алматы','Мәскеу','Париж','Ұланбатыр','Бейжің','Берлин','Ыстанбұл','Бағдад'])
-export function addAtlas(map:L.Map) {
-  const base = L.geoJSON(JSON.parse(shapes),{
+
+// The outlines (about 400 KB) are fetched once, separately from the code, and kept for later maps.
+let shapes:Promise<GeoJSON.GeoJsonObject>|undefined
+let loaded:GeoJSON.GeoJsonObject|null = null
+export const loadedAtlas = ()=>loaded
+export function loadAtlas() {
+  shapes ??= fetch('/atlas.json').then(async response=>{
+    if (!response.ok) throw new Error(String(response.status))
+    return loaded = await response.json()
+  })
+  // A failed request is not cached, so "Қайта жүктеу" asks again.
+  shapes.catch(()=>{shapes=undefined})
+  return shapes
+}
+
+export function addAtlas(map:L.Map, shapes:GeoJSON.GeoJsonObject) {
+  const base = L.geoJSON(shapes,{
     interactive:false, pane:'tilePane',
     style:f=>({...colors[f!.properties.kind],fillOpacity:1}),
   }).addTo(map)
