@@ -31,6 +31,34 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 # Empty means this server's own address, or its local network address when opened on localhost.
 PUBLIC_URL = os.getenv("PUBLIC_URL", "").strip().rstrip("/")
 DIST = storage.ROOT / "frontend" / "dist"
+# Content-Security-Policy: "report-only" (default) logs violations in the browser console,
+# "enforce" blocks them, "off" sends no policy.
+CSP_MODE = os.getenv("CONTENT_SECURITY_POLICY", "report-only").strip().lower()
+if CSP_MODE not in ("report-only", "enforce", "off"):
+    raise ValueError("CONTENT_SECURITY_POLICY: report-only, enforce немесе off болуы керек")
+# The street map layer's tile server, as set by VITE_TILE_URL when the frontend was built.
+TILE_ORIGINS = os.getenv("CSP_TILE_ORIGINS", "https://tile.openstreetmap.org").split()
+GOOGLE_GSI = "https://accounts.google.com/gsi/"
+CSP = "; ".join([
+    "default-src 'self'",
+    f"script-src 'self' {GOOGLE_GSI}client",
+    # Leaflet, Photo Sphere Viewer and Google's button set inline styles.
+    f"style-src 'self' 'unsafe-inline' {GOOGLE_GSI}style",
+    # The panorama viewer decodes textures through blob: and data: URLs.
+    "img-src " + " ".join(["'self'", "data:", "blob:", *TILE_ORIGINS]),
+    "font-src 'self' data:",
+    f"connect-src 'self' {GOOGLE_GSI}",
+    f"frame-src {GOOGLE_GSI}",
+    "worker-src 'self' blob:",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+])
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
+    # Students scan the lesson QR code with the phone's own camera app, not with this site.
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+}
 
 
 @asynccontextmanager
@@ -51,6 +79,20 @@ async def cache_policy(request, call_next):
     # Game-scoped panoramas set their own private caching. Every other API response is fresh.
     if request.url.path.startswith("/api/") and "cache-control" not in response.headers:
         response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    if CSP_MODE != "off":
+        name = "Content-Security-Policy" + ("-Report-Only" if CSP_MODE == "report-only" else "")
+        response.headers.setdefault(name, CSP)
+    # Only over HTTPS: behind a proxy, uvicorn --proxy-headers sets the scheme the visitor used.
+    if request.url.scheme == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response
 
 
