@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Clock, MapPin, Map, Orbit, X, Lightbulb, Focus } from 'lucide-react'
-import { action, ApiError, request, type Clue, type Draft, type Game, type Lesson, type Point } from './api'
+import { action, ApiError, request, yearLabel, type Clue, type Draft, type Game, type Lesson, type Point } from './api'
 import { Brand } from './Home'
 import { PanoramaViewer } from './PanoramaViewer'
 import { GuessMap } from './GuessMap'
@@ -21,6 +21,24 @@ function RoundHUD({game, seconds, home, hint}:{game:Game;seconds:number;home:()=
       ? <div className="hud-progress practice"><span>Жаттығу</span><button onClick={hint}><Lightbulb/>Көмек</button></div>
       : <div className="hud-progress"><span>Раунд <b>{game.round}</b> / {game.round_count}</span><Timer seconds={seconds}/></div>}
   </header>
+}
+
+// Lesson rounds may ask for one of four years and one of four places instead of the slider and the map.
+function Choices({game, draft, pick}:{game:Game; draft:Draft; pick:(changes:Partial<Draft>)=>void}) {
+  const options = game.choices!
+  return <>
+    <div className="answer-options answer-years" role="radiogroup" aria-label="Жылды таңдаңыз">
+      <span>Жыл</span>
+      <div>{options.years.map(year=><button key={year} type="button" role="radio" aria-checked={draft.year===year}
+        onClick={()=>pick({year})}>{yearLabel(year)}</button>)}</div>
+    </div>
+    <div className="answer-options" role="radiogroup" aria-label="Орынды таңдаңыз">
+      <span>Орын</span>
+      <div>{options.places.map(place=><button key={place.label} type="button" role="radio"
+        aria-checked={draft.point?.lat===place.lat && draft.point?.lng===place.lng}
+        onClick={()=>pick({point:{lat:place.lat, lng:place.lng}})}>{place.label}</button>)}</div>
+    </div>
+  </>
 }
 
 function MapDialog({point, change, close, seconds}:{
@@ -44,7 +62,7 @@ function MapDialog({point, change, close, seconds}:{
 
 type Phase = 'loading' | 'playing' | 'submitting' | 'error'
 
-// The teacher removed the student from the lesson: show the lesson page with the notice.
+// The teacher removed the student or finished the lesson: show the lesson page.
 function removed(game:Game, error:unknown) {
   if (!(error instanceof ApiError && error.status===410 && game.class)) return false
   location.hash = '#class/' + game.class
@@ -70,12 +88,12 @@ export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=
 
   useEffect(()=>()=>{alive.current=false; window.clearTimeout(pending.current)},[])
   useEffect(()=>{
-    // A lesson student learns soon if the teacher removes them, even before answering.
+    // A lesson student learns soon if the teacher removes them or finishes the lesson, even before answering.
     if (!game.class) return
     const timer = setInterval(async ()=>{
       try {
         const lesson = await request<Lesson>('class/'+game.class)
-        if (lesson.removed && alive.current) location.hash = '#class/' + game.class
+        if ((lesson.removed || lesson.status==='finished') && alive.current) location.hash = '#class/' + game.class
       } catch {}
     }, 6000)
     return ()=>clearInterval(timer)
@@ -92,7 +110,7 @@ export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=
     try {
       let next = kind === 'refresh'
         ? await request<Game|null>('game')
-        : await action(game,kind,kind==='submit' ? {point:draft.point,year:parseYear(text)} : {})
+        : await action(game,kind,kind==='submit' ? {point:draft.point,year:game.choices ? draft.year : parseYear(text)} : {})
       if (next?.game_id===game.game_id && next.round===game.round && next.status==='loading' && loaded.current)
         next = await action(next, 'ready')
       if (!alive.current) return
@@ -155,12 +173,15 @@ export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=
       {failed && playable && <div className="play-warning" role="alert">Соңғы таңдау сақталмады.
         <button onClick={()=>update({})}>Қайта сақтау</button></div>}
       <div className="art-label">Көркем реконструкция</div>
-      <fieldset className="answer-dock" disabled={!playable}>
-        <YearPicker text={text} change={(raw,slider)=>{setText(raw); update({year:parseYear(raw)},slider)}}/>
-        <button className="map-open" onClick={()=>setMapOpen(true)}>
-          {draft.point ? <><MapPin/>Орынды өзгерту</> : <><Map/>Картаны ашу</>}
-        </button>
-        <button className="qq-primary" disabled={!draft.point || parseYear(text)===null} onClick={()=>sync('submit')}>
+      <fieldset className={game.choices ? 'answer-dock answer-choices' : 'answer-dock'} disabled={!playable}>
+        {game.choices ? <Choices game={game} draft={draft} pick={update}/> : <>
+          <YearPicker text={text} change={(raw,slider)=>{setText(raw); update({year:parseYear(raw)},slider)}}/>
+          <button className="map-open" onClick={()=>setMapOpen(true)}>
+            {draft.point ? <><MapPin/>Орынды өзгерту</> : <><Map/>Картаны ашу</>}
+          </button>
+        </>}
+        <button className="qq-primary" onClick={()=>sync('submit')}
+          disabled={!draft.point || (game.choices ? draft.year===null : parseYear(text)===null)}>
           {phase==='submitting'?'Жіберілуде…':'Жауап беру'}<ArrowRight/>
         </button>
       </fieldset>

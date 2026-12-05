@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from time import time
 from typing import Annotated, Literal
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -15,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from . import accounts, catalog, classes, duels, game, progress, sessions, storage
+from . import accounts, catalog, class_report, classes, duels, game, progress, sessions, storage
 
 ROUND_SECONDS = int(os.getenv("ROUND_SECONDS", "120"))
 if ROUND_SECONDS < 1:
@@ -129,6 +130,9 @@ class Lesson(Input):
     region: str | None = Field(default=None, max_length=200)
     rounds: Literal[5, 10] = 5
     seconds: Literal[60, 90, 120, 180] = 120
+    # Events the teacher picked in the catalog, in round order. They replace the filters and rounds.
+    events: list[Annotated[str, Field(max_length=80)]] | None = Field(default=None, min_length=1, max_length=10)
+    answers: Literal["map", "choices"] = "map"
 
 
 class Student(Input):
@@ -379,7 +383,10 @@ def open_lesson(request: Request, body: Lesson):
     def run(db, now):
         teacher = require_teacher(request, db, now)
         filters = {k: v for k, v in body.model_dump(include={"era", "topic", "region"}).items() if v}
-        room = classes.create(db, teacher, body.title, filters, body.rounds, body.seconds, now)
+        if body.events and len(set(body.events)) != len(body.events):
+            raise HTTPException(422, "Бір оқиға екі рет таңдалды.")
+        room = classes.create(db, teacher, body.title, filters, body.rounds, body.seconds, now,
+                              body.events, body.answers)
         return dict(classes.view(db, room, now, teacher=True), share_origin=share_origin(request))
     return lesson(run)
 
@@ -400,6 +407,28 @@ def start_lesson(request: Request, code: str):
 @app.post("/api/classes/{code}/finish")
 def finish_lesson(request: Request, code: str):
     return teacher_action(request, code, classes.finish)
+
+
+@app.get("/api/classes/{code}/report")
+def lesson_report(request: Request, code: str):
+    """Statistics of one lesson by student and by round. Only the lesson's teacher sees them."""
+    def run(db, now):
+        room = classes.owned(db, require_teacher(request, db, now), code)
+        return class_report.report(db, room, now, DAILY_ZONE)
+    return lesson(run)
+
+
+@app.get("/api/classes/{code}/report.xlsx")
+def lesson_workbook(request: Request, code: str):
+    def run(db, now):
+        room = classes.owned(db, require_teacher(request, db, now), code)
+        return class_report.report(db, room, now, DAILY_ZONE)
+    data = lesson(run)
+    name = quote(f"QaidaQashan-сабақ-{data['code']}.xlsx")
+    return Response(class_report.workbook(data),
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f"attachment; filename=\"QaidaQashan-{data['code']}.xlsx\"; "
+                                                    f"filename*=UTF-8''{name}", "Cache-Control": "no-store"})
 
 
 @app.post("/api/classes/{code}/players/{player}/remove")
@@ -504,11 +533,13 @@ def act(request, action, game_id=None, number=None, payload=None):
         now = time()
         profile = profile_key(request, db, now)
         key, data = sessions.active(db, profile)
-        if data and data.get("class") and classes.excluded(db, data["class"], profile):
-            # The teacher removed this student: the lesson game stops for good.
+        if data and data.get("class") and (classes.excluded(db, data["class"], profile)
+                                           or classes.closed(db, data["class"])):
+            # The teacher removed this student or finished the lesson: the lesson game stops for good.
             if action == "resume":
                 return None
-            raise HTTPException(410, classes.REMOVED)
+            raise HTTPException(410, classes.REMOVED if classes.excluded(db, data["class"], profile)
+                                else classes.CLOSED)
         if not data and action == "resume":
             return None
         if not data or (game_id is not None and game_id != data["game_id"]):

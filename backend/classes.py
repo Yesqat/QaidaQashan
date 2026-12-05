@@ -4,6 +4,7 @@ Every student keeps an ordinary timed game on the room's shared snapshot, so sco
 deadlines and progress follow exactly the same rules as a classic game. The room adds
 a rating of the students, which is frozen when the teacher finishes the lesson.
 """
+import datetime
 import json
 import secrets
 
@@ -55,21 +56,90 @@ def load(db, code):
                 final=json.loads(row[7]) if row[7] else None, kind="class")
 
 
-def create(db, teacher, title, filters, rounds, seconds, now):
+def answer_year(event):
+    """The year a four-choice question shows as the right answer."""
+    return event["accepted_years"][0] if event["date_kind"] == "alternatives" else event["year_start"]
+
+
+def year_options(event, rng):
+    """The right year and three wrong ones, spaced by the event's time scale and shuffled."""
+    right, step = answer_year(event), max(2, round(event["time_scale_years"]))
+    latest = datetime.date.today().year
+
+    def wrong(y):
+        return (-4999 <= y <= latest and not event["year_start"] <= y <= event["year_end"]
+                and y not in event["accepted_years"])
+    picks = []
+    for _ in range(300):
+        # Uneven gaps on both sides, so the right answer is not simply the middle one.
+        y = right + round(rng.choice((-3, -2, -1, 1, 2, 3)) * step * rng.uniform(.7, 1.3))
+        if wrong(y) and all(abs(y - p) >= max(1, step // 2) for p in picks):
+            picks.append(y)
+        if len(picks) == 3:
+            break
+    k = 1
+    while len(picks) < 3:
+        for y in (right - k * step, right + k * step):
+            if len(picks) < 3 and wrong(y) and y not in picks:
+                picks.append(y)
+        k += 1
+    years = [right, *picks]
+    rng.shuffle(years)
+    return years
+
+
+def place_options(event, events, rng):
+    """The event's place and three other places from the catalog, far enough to be clearly wrong."""
+    right = dict(label=event["location_label"], lat=event["latitude"], lng=event["longitude"])
+    far = max(150, 2 * event["accepted_radius_km"])
+    others = {}
+    for e in events:
+        if e["location_label"] != right["label"]:
+            others.setdefault(e["location_label"], dict(label=e["location_label"], lat=e["latitude"], lng=e["longitude"]))
+    pool = list(others.values())
+    rng.shuffle(pool)
+    km = lambda a, b: game.haversine(a["lat"], a["lng"], b["lat"], b["lng"])
+    picks = []
+    for rule in ((far, 100), (0, 0)):
+        for place in pool:
+            if len(picks) < 3 and place not in picks and km(place, right) >= rule[0] \
+                    and all(km(place, p) >= rule[1] for p in picks):
+                picks.append(place)
+    places = [right, *picks]
+    rng.shuffle(places)
+    return places
+
+
+def create(db, teacher, title, filters, rounds, seconds, now, events=None, answers="map"):
+    """Open a lesson. The teacher either filters the catalog or picks the events in order.
+    With four-choice answers, every student sees the same options for each round."""
     title = clean_title(title)
-    events = catalog.filtered(catalog.ready_events(db), filters)
-    if len(events) < rounds:
+    ready = list(catalog.ready_events(db))
+    if events:
         if filters:
-            raise RoomError(409, f"Сүзгіге сай {len(events)} оқиға бар. "
-                                 f"Кемінде {rounds} оқиға керек. Сүзгіні өзгертіңіз.")
-        raise RoomError(503, f"Ойынға кемінде {rounds} тексерілген көрініс керек.")
-    # Students have different histories, so the lesson simply draws a varied set.
-    snapshot = game.snapshot(game.choose(events, rounds, {}), seconds)
+            raise RoomError(422, "Оқиғаларды каталогтан таңдағанда сүзгі қолданылмайды.")
+        by_id = {e["canonical_event_id"]: e for e in ready}
+        if any(i not in by_id for i in events):
+            raise RoomError(409, "Таңдалған кейбір оқиғалар қазір қолжетімсіз. Каталогтан қайта таңдаңыз.")
+        picks = [by_id[i] for i in events]
+    else:
+        pool = catalog.filtered(ready, filters)
+        if len(pool) < rounds:
+            if filters:
+                raise RoomError(409, f"Сүзгіге сай {len(pool)} оқиға бар. "
+                                     f"Кемінде {rounds} оқиға керек. Сүзгіні өзгертіңіз.")
+            raise RoomError(503, f"Ойынға кемінде {rounds} тексерілген көрініс керек.")
+        # Students have different histories, so the lesson simply draws a varied set.
+        picks = game.choose(pool, rounds, {})
+    snapshot = game.snapshot(picks, seconds)
+    if answers == "choices":
+        rng = secrets.SystemRandom()
+        snapshot["choices"] = [dict(years=year_options(e, rng), places=place_options(e, ready, rng)) for e in picks]
     while True:
         code = "".join(secrets.choice(ALPHABET) for _ in range(6))
         if not db.execute("SELECT 1 FROM classes WHERE code=?", (code,)).fetchone():
             break
-    settings = dict(filters=filters, rounds=rounds, seconds=seconds)
+    settings = dict(filters=filters, rounds=len(picks), seconds=seconds, answers=answers, picked=bool(events))
     db.execute("INSERT INTO classes(code,teacher,title,settings,data,status,created) VALUES (?,?,?,?,?,?,?)",
                (code, teacher["id"], title, encode(settings), encode(snapshot), "waiting", now))
     return load(db, code)
@@ -99,6 +169,13 @@ def member(db, room, profile):
 
 
 REMOVED = "Мұғалім сізді бұл сабақтан шығарды."
+CLOSED = "Мұғалім сабақты аяқтады. Қорытынды рейтинг бекітілді."
+
+
+def closed(db, code):
+    """True when the teacher has finished the lesson. Its games stop then."""
+    row = db.execute("SELECT status FROM classes WHERE code=?", (code,)).fetchone()
+    return bool(row) and row[0] == "finished"
 
 
 def excluded(db, code, profile):
@@ -158,9 +235,7 @@ def playable(db, code, profile):
         raise RoomError(404, "Сабаққа қосылмағансыз. QR-кодты қайта сканерлеңіз.")
     if room["status"] == "waiting":
         raise RoomError(409, "Мұғалім ойынды әлі бастаған жоқ.")
-    started = db.execute("SELECT 1 FROM games WHERE profile=? AND daily_key=?",
-                         (profile, run_key(room["code"]))).fetchone()
-    if room["status"] == "finished" and not started:
+    if room["status"] == "finished":
         raise RoomError(409, "Сабақ аяқталды.")
     return room
 
@@ -230,6 +305,7 @@ def summary(db, room):
     return dict(code=room["code"], title=room["title"], teacher_name=teacher_name(db, room),
                 status=room["status"], round_count=len(room["snapshot"]["events"]),
                 round_seconds=room["snapshot"]["round_seconds"], filters=room["settings"]["filters"],
+                answers=room["settings"].get("answers", "map"), picked=room["settings"].get("picked", False),
                 limit=LIMIT, count=count, teacher=False, me=None, players=[],
                 taken=[] if room["status"] == "finished" else taken(db, room))
 

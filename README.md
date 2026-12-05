@@ -60,15 +60,24 @@ Select **Кіру** to register with your name, e-mail address and password, or 
 ### Lessons
 
 1. A teacher selects **Сабақ** on the home page and opens a lesson room. The teacher chooses its name, an optional period, topic or region, 5 or 10 rounds, and 60–180 seconds per round.
+   - To choose the events by hand, the teacher ticks **Оқиғаларды каталогтан өзім таңдаймын** and selects **Каталогтан таңдау**. In the catalog, the teacher clicks 1–10 events in the order students will see them. The period, topic, region and round count are then turned off: there is one round per chosen event.
+   - Under **Жауап беру тәсілі** the teacher chooses how students answer: **Жыл жүгірткісі мен карта** (the year slider and the map, as in other modes) or **4 нұсқадан таңдау**. With four options, students pick one of four years and one of four places with buttons. The right answer is always among them, and scoring is the same.
 2. The room shows a QR code, a six-character code and a link. **Экранға шығару** enlarges the QR code for a projector.
 3. Students scan the code with a phone camera, or enter the code under **Сабақ** on the home page. They type their name, then pick one of 30 avatars in Kazakh historical dress (15 for boys, 15 for girls). Names and avatars must be unique in the lesson.
 4. The teacher selects **Ойынды бастау**, and the game opens on every student's device. Students who arrive late can still join. Each student keeps their own timer.
 5. The rating ranks students by total score and updates every few seconds. Students see it after each round. The teacher can remove a student from the lesson: that student's game stops, and their name and avatar become free.
-6. **Сабақты аяқтау** freezes the rating and closes the room to new students. Earlier lessons stay under **Менің сабақтарым**.
+6. **Сабақты аяқтау** freezes the rating, stops every student's lesson game and closes the room to new students. Students are taken to the final rating. Earlier lessons stay under **Менің сабақтарым**.
+7. **Нәтиже мен статистика** shows the lesson results to its teacher, during the lesson and after it:
+   - summary: how many students played, the average score and percentage, the best student, and the hardest and easiest rounds;
+   - the rating with each student's statistics: year and place points, exact years and places, average year error and distance, and rounds that ran out of time;
+   - each student's answers round by round, next to the right answer;
+   - each round's average score and best result.
+
+   **Excel жүктеу** downloads the results as an `.xlsx` file with three sheets: the summary and rating, every answer by student, and the rounds. **PDF сақтау** opens the browser's print window with a report layout. Choose **Save as PDF** there. Removed students are not included.
 
 When the site is opened on `localhost`, the QR code uses this computer's local network address, such as `http://192.168.1.20:8000`. Students' phones must be on the same Wi-Fi network, and the firewall must allow incoming connections to the server's port. Set `PUBLIC_URL` when the site has a public address.
 
-On the first visit, a notice explains that the panoramas were generated with AI and invites feedback through Telegram. It can be reopened from **Қалай ойнаймыз?**.
+Every time the site is opened, a notice explains that the panoramas were generated with AI and invites feedback through Telegram. It can be reopened from **Қалай ойнаймыз?**.
 
 Mark the location **depicted in the scene**. Some events span several places. Select **Еуразия** to zoom out for locations beyond Kazakhstan. After answering, use **Қалай тануға болатын еді?** to turn to a clue and read what it suggests.
 
@@ -139,6 +148,7 @@ node tools/check/game.mjs
 node tools/check/learn.mjs
 node tools/check/gestures.mjs
 node tools/check/classroom.mjs
+node tools/check/lessonpick.mjs
 node tools/check/sphere.mjs a1 b2 c3 d4 e5
 ```
 

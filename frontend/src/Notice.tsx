@@ -3,10 +3,12 @@ import { Send, TriangleAlert, X } from 'lucide-react'
 
 // Set VITE_TELEGRAM_URL in frontend/.env.local, for example https://t.me/your_username, then rebuild.
 export const TELEGRAM_URL = import.meta.env.VITE_TELEGRAM_URL || 'https://t.me/'
-const SEEN = 'qq-notice'
+// The notice opens every time the site is opened. Once closed, it stays closed until the next visit,
+// so moving between pages of the site does not bring it back.
+let seen = false
 
 export function noticeSeen() {
-  try { return localStorage.getItem(SEEN)==='1' } catch { return false }
+  return seen
 }
 
 export function Notice({open, onClose}:{open:boolean; onClose:()=>void}) {
@@ -17,7 +19,7 @@ export function Notice({open, onClose}:{open:boolean; onClose:()=>void}) {
     if (!open && dialog.open) dialog.close()
   },[open])
   function close() {
-    try { localStorage.setItem(SEEN,'1') } catch {}
+    seen = true
     onClose()
   }
   return <dialog ref={ref} className="instructions notice-modal" aria-labelledby="notice-title"
