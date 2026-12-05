@@ -57,6 +57,12 @@ For live development, keep FastAPI running on port 8000 and run `npm --prefix fr
 
 Select **Кіру** to register with your name, e-mail address and password, or continue with Google. When registering, choose **Ойыншы** (player) or **Мұғалім** (teacher). A teacher plays every mode and can also open lesson rooms. The role is chosen only at registration and cannot be changed later. Log in later with the same e-mail address or Google account. Accounts created earlier with a username can still log in with it. Registration keeps the anonymous progress and active game of that browser. After logging in, progress is available on any device. Passwords are hashed with scrypt, and the login session uses an HttpOnly cookie. E-mail addresses are not confirmed by a message.
 
+A player deletes their account under **Кіру** → **Аккаунтты жою**, confirming with the password or, for an account that signs in only with Google, with a new Google sign-in. The name, e-mail address, sessions on every device, progress and private games are erased. Scores in lessons and two-player rooms stay, without the name, so the teacher's report and the other player's results do not change. Teacher accounts cannot be deleted from the site yet.
+
+When the server can send e-mail (see `SMTP_*` below), the sign-in form shows **Құпиясөзді ұмыттыңыз ба?**. The link in the e-mail works once, for 30 minutes, and setting a new password signs the account out everywhere. The reply does not reveal whether an address has an account.
+
+The **Құпиялылық саясаты** page, linked from the home page and the sign-up form, lists the cookies and data the site stores and for how long. Before a public launch, write the operator's contacts into `OPERATOR` in `frontend/src/Pages.tsx`.
+
 ### Lessons
 
 1. A teacher selects **Сабақ** on the home page and opens a lesson room. The teacher chooses its name, an optional period, topic or region, 5 or 10 rounds, and 60–180 seconds per round.
@@ -77,7 +83,7 @@ Select **Кіру** to register with your name, e-mail address and password, or 
 
 When the site is opened on `localhost`, the QR code uses this computer's local network address, such as `http://192.168.1.20:8000`. Students' phones must be on the same Wi-Fi network, and the firewall must allow incoming connections to the server's port. Set `PUBLIC_URL` when the site has a public address.
 
-Every time the site is opened, a notice explains that the panoramas were generated with AI and invites feedback through Telegram. It can be reopened from **Қалай ойнаймыз?**.
+Every time the site is opened, a notice explains that the panoramas were generated with AI. When `VITE_TELEGRAM_URL` is set, it also invites feedback through Telegram. It can be reopened from **Қалай ойнаймыз?**.
 
 Mark the location **depicted in the scene**. Some events span several places. Select **Еуразия** to zoom out for locations beyond Kazakhstan. After answering, use **Қалай тануға болатын еді?** to turn to a clue and read what it suggests.
 
@@ -95,8 +101,10 @@ Each round awards up to **2,500 points for location** and **2,500 for time**, fo
 | `backend/editorial/` | Source records, selection decisions, scene plans, clue coordinates, and review reports. |
 | `assets/` | Scene-specific prompts, original PNGs, and desktop, mobile, and preview WebP files with metadata and approval records. |
 | `tools/check/` and `tools/pano/` | Browser tests, image processing, spherical review, and similarity checks. |
+| `Dockerfile`, `docker-compose.yml`, `Caddyfile` | The production image and a Compose setup with Caddy. See [DEPLOY.md](DEPLOY.md). |
+| `scripts/backup.sh` | Consistent SQLite backups with rotation. |
 
-The server saves the content and scoring rules used for each game. The first daily challenge of the day fixes that day's selection and rules. Classic and daily round responses withhold the current answer until scoring. The study catalog deliberately exposes answers.
+The server saves the content and scoring rules used for each game. The first daily challenge of the day fixes that day's selection and rules. Until a timed round is scored, in classic, daily, two-player and lesson games, its responses name neither the event nor the catalog image: the panorama comes from a game-scoped route, `/api/game/<game>/<round>/panorama/<variant>.webp`. Practice and the study catalog deliberately expose answers.
 
 ## Configuration
 
@@ -108,11 +116,44 @@ The root [`.env.example`](.env.example) is a reference. **The backend and `play.
 | `ROUND_SECONDS` | `120` | Duration of each timed round in seconds. |
 | `DAILY_TIMEZONE` | `Asia/Qyzylorda` | IANA time zone used to determine the daily challenge date. |
 | `GOOGLE_CLIENT_ID` | empty | OAuth client ID of a Google Cloud "Web application". When empty, the Google button is hidden. Add the site's address, such as `http://localhost:8000`, to its authorized JavaScript origins. |
-| `PUBLIC_URL` | empty | Address used in lesson QR codes, such as `https://qaidaqashan.kz`. When empty, the QR code uses the address the teacher opened, or this computer's local network address when it is `localhost`. |
+| `PUBLIC_URL` | empty | Address used in lesson QR codes and password reset e-mails, such as `https://qaidaqashan.kz`. When empty, the QR code uses the address the teacher opened, or this computer's local network address when it is `localhost`. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | empty, `587` | Mail server for password reset e-mails. Port 465 uses TLS, any other port STARTTLS. Password reset is off unless the host, user, password, sender and `PUBLIC_URL` are all set. |
+| `CONTENT_SECURITY_POLICY` | `report-only` | `report-only` sends the policy as `Content-Security-Policy-Report-Only`, so the browser only reports violations in its console. `enforce` blocks them, and `off` sends no policy. |
+| `CSP_TILE_ORIGINS` | `https://tile.openstreetmap.org` | Space-separated origins allowed to serve street map tiles under the policy. Change it with `VITE_TILE_URL`. |
 
 For example, use `$env:ROUND_SECONDS="90"` in PowerShell or `export ROUND_SECONDS=90` in a POSIX shell.
 
-The default map uses local [Natural Earth](https://www.naturalearthdata.com/) data. Selecting **Көше картасы** requests street tiles for the visible area. To change providers, copy [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local`, set the tile URL and attribution, and rebuild. Set `VITE_TILE_URL=` to disable street tiles. Set `VITE_TELEGRAM_URL` to the Telegram link opened by the notice's feedback button. Vite exposes these settings to the browser, so keep secrets out of them. Follow the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when using its public service.
+The default map uses local [Natural Earth](https://www.naturalearthdata.com/) data. Selecting **Көше картасы** requests street tiles for the visible area. To change providers, copy [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local`, set the tile URL and attribution, and rebuild. Set `VITE_TILE_URL=` to disable street tiles. Set `VITE_TELEGRAM_URL` to the Telegram link opened by the notice's feedback button. Without it, the button is hidden. Vite exposes these settings to the browser, so keep secrets out of them. Follow the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when using its public service.
+
+### Request limits
+
+To slow down password guessing and spam, the server limits some requests by IP address. A blocked request gets status 429, a `Retry-After` header and a message in Kazakh. The limits are in `backend/ratelimit.py` and are stored in SQLite, so they survive a restart.
+
+| Request | Limit |
+| --- | --- |
+| Sign in | 10 per 10 minutes for one address and account, 50 per 10 minutes for one address |
+| Register | 5 per hour for one address |
+| Google sign-in | 30 per 10 minutes for one address |
+| Open a two-player or lesson room | 20 per 10 minutes for one address |
+| Join a lesson | 30 per minute for one address and lesson, 120 per minute for one address |
+| Join a two-player room | 30 per minute for one address and room |
+| Password reset e-mail | 5 per hour for one address, 3 per hour for one account from any address |
+
+A whole class behind one school address can join one lesson together. Behind a reverse proxy, start Uvicorn with `--proxy-headers`, or every visitor shares the proxy's address.
+
+### Stored data
+
+At startup and then every hour the server deletes expired login sessions and reset links, request counts older than a day, and private games older than a year that are no profile's active game. Daily selections, progress records, lessons, two-player rooms and the games played in them are kept.
+
+## Deploying to a server
+
+[DEPLOY.md](DEPLOY.md), in Kazakh, describes a public deployment with Docker Compose: the app container and Caddy with automatic HTTPS, long-lived caching of panoramas, security headers, the settings, backups with `scripts/backup.sh`, upgrades and the repository's size. For a quick look at the container on this computer:
+
+```sh
+docker compose up --build
+```
+
+Then open `https://localhost` and accept Caddy's local certificate.
 
 ## Historical data and upgrades
 
@@ -126,7 +167,7 @@ To import or update the full collection, run the following command from the repo
 
 On Windows, substitute `.\.venv\Scripts\python` for `.venv/bin/python`. Use the same `DATABASE_PATH` for import and play. The importer matches the `№` column on the `Хронология` sheet, preserves the original date text and hyperlinks, and reports records requiring review. Importing a record alone does not make it playable.
 
-Before upgrading, stop the server and back up the SQLite database. Install the current dependencies, rebuild the frontend, and start the server with the existing database path. Startup applies pending migrations in a transaction. Existing games and recorded results are preserved.
+Before upgrading, stop the server and back up the SQLite database. `scripts/backup.sh game.sqlite3 backups` takes a consistent copy while the server runs. Install the current dependencies, rebuild the frontend, and start the server with the existing database path. Startup applies pending migrations in a transaction. Existing games and recorded results are preserved.
 
 ## Verification
 
@@ -147,21 +188,25 @@ node tools/check/home.mjs
 node tools/check/game.mjs
 node tools/check/learn.mjs
 node tools/check/gestures.mjs
+node tools/check/atlas.mjs
+node tools/check/meta.mjs
+node tools/check/account.mjs
 node tools/check/classroom.mjs
 node tools/check/lessonpick.mjs
 node tools/check/sphere.mjs a1 b2 c3 d4 e5
 ```
 
-Set `APP_URL` to use a different server address or `CHROME_PATH` to use an installed Chromium executable. Screenshots are saved under `qa/`. The last command illustrates how to inspect individual panoramas by asset ID.
+Set `APP_URL` to use a different server address or `CHROME_PATH` to use an installed Chromium executable. Screenshots are saved under `qa/`. The last command illustrates how to inspect individual panoramas by asset ID. `account.mjs`, `classroom.mjs` and `lessonpick.mjs` register test accounts. Registration allows 5 accounts per hour from one address, so for repeated runs use a fresh scratch database. `deadline.mjs` needs a server started with `ROUND_SECONDS=5` on port 8001.
 
-The [release report](CHECKS.md) records 18 passing server tests, a 40-game check covering all 200 events, and validation of all 600 WebP images. Desktop and mobile browser checks used Chromium emulation.
+The [release report](CHECKS.md) records 52 passing server tests, a 40-game check covering all 200 events, and validation of all 600 WebP images. Desktop and mobile browser checks used Chromium emulation.
 
 ## Limitations
 
 - Panoramas are artistic reconstructions. Both the 4096 × 2048 desktop and 2048 × 1024 mobile images were enlarged from 1774 × 887 originals. Fine detail and faces can be distorted.
 - Map centers, accepted radii, and scoring intervals for approximate dates are editorial choices. Examples include the [Esik excavation area](https://www.gov.kz/api/v1/public/assets/2025/1/28/239ac9207dfa417d6d151a19bdf04d6b_original.41867142.pdf#page=77), the [Anyrakai region](https://mapcarta.com/34296158), and the [Semipalatinsk test site](https://www.nnc.kz/media/bulletin/files/9QZFCfDE86.pdf#page=50).
-- Progress is tied to an anonymous browser profile through an HttpOnly cookie. Clearing the cookie removes access to that profile. Progress does not sync across devices.
+- Without an account, progress is tied to an anonymous browser profile through an HttpOnly cookie. Clearing the cookie removes access to that profile. Sign in to keep progress on several devices.
 - The viewer requires WebGL. A lighter image option is available in the help dialog. Physical-phone frame rates and loading times have not been measured.
-- Serve the built frontend and approved image routes through FastAPI. Keep the database and repository root outside the static web directory.
+- Serve the built frontend and approved image routes through FastAPI, or through Caddy as in [DEPLOY.md](DEPLOY.md). Keep the database and repository root outside the static web directory.
+- The answer of a timed round is withheld from its API responses, but the published images and catalog stay public. A determined player can still match a round's panorama against them.
 
 Further documentation in Kazakh covers [event selection and publication](backend/editorial/README.md) and [panorama processing and review](tools/pano/README.md).

@@ -1,8 +1,11 @@
 import io
+import random
 import re
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -473,6 +476,19 @@ class ClassesTest(unittest.TestCase):
         self.assertIsNotNone(final["finished_text"])
         self.assertEqual([(s["name"], s["total"]) for s in final["students"]],
                          [(s["name"], s["total"]) for s in report["students"]])
+
+    def test_four_choice_years_end_at_the_current_year_of_the_daily_zone(self):
+        # 31 December 2026 at 20:00 UTC is already 1 January 2027 in Qyzylorda.
+        self.clock.return_value = datetime(2026, 12, 31, 20, tzinfo=timezone.utc).timestamp()
+        self.enterContext(patch.object(main, "DAILY_ZONE", ZoneInfo("Asia/Qyzylorda")))
+        options = self.enterContext(patch.object(classes, "year_options", wraps=classes.year_options))
+        self.post(self.teacher(), "/api/classes", dict(title="Тарих", answers="choices"))
+        self.assertEqual({call.args[2] for call in options.call_args_list}, {2027})
+        # A recent event never gets a wrong option from the future.
+        event = dict(year_start=2025, year_end=2025, accepted_years=[2025], date_kind="exact", time_scale_years=1)
+        for seed in range(50):
+            years = classes.year_options(event, random.Random(seed), 2026)
+            self.assertEqual((len(set(years)), max(years) <= 2026, 2025 in years), (4, True, True))
 
     def test_four_choice_report_names_the_chosen_place(self):
         teacher = self.teacher()

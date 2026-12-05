@@ -574,7 +574,7 @@ def open_lesson(request: Request, body: Lesson):
         if body.events and len(set(body.events)) != len(body.events):
             raise HTTPException(422, "Бір оқиға екі рет таңдалды.")
         room = classes.create(db, teacher, body.title, filters, body.rounds, body.seconds, now,
-                              body.events, body.answers)
+                              body.events, body.answers, latest=datetime.fromtimestamp(now, DAILY_ZONE).year)
         return dict(classes.view(db, room, now, teacher=True), share_origin=share_origin(request))
     return lesson(run)
 
