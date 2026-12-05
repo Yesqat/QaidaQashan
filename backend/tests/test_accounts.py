@@ -66,6 +66,8 @@ class AccountsTest(unittest.TestCase):
         for name, email, password in (("Басқа", "aigerim@example.kz", "another1"), ("А", "a@b.kz", "secret1"),
                                       ("Бекзат", "bekzat@b.kz", "12345"), ("Бекзат", "not-an-email", "secret1"),
                                       ("123", "num@b.kz", "secret1")):
+            # One attempt an hour stays under the registration limit, which has its own test.
+            self.clock.return_value += 3600
             response = self.client.post("/api/auth/register", json=dict(name=name, email=email, password=password))
             self.assertEqual(response.status_code, 409, email)
             self.assertIn("detail", response.json())

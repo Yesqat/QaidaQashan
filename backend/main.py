@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from . import accounts, catalog, class_report, classes, duels, game, progress, sessions, storage
+from . import accounts, catalog, class_report, classes, duels, game, progress, ratelimit, sessions, storage
 
 ROUND_SECONDS = int(os.getenv("ROUND_SECONDS", "120"))
 if ROUND_SECONDS < 1:
@@ -211,6 +211,25 @@ def retain_cookie(request, response, token, name=COOKIE):
                         secure=request.url.scheme == "https", httponly=True, samesite="strict")
 
 
+def client_ip(request):
+    # With --proxy-headers, uvicorn already replaced the proxy's address with the visitor's.
+    return request.client.host if request.client else "unknown"
+
+
+def wait_text(seconds):
+    return f"{seconds} секундтан" if seconds < 60 else f"{(seconds + 59) // 60} минуттан"
+
+
+def limit(request, *rules):
+    """Count this request against (bucket, extra key, rule) limits keyed by the client's IP."""
+    ip = client_ip(request)
+    try:
+        ratelimit.check([(bucket, ip + ("|" + key if key else ""), rule) for bucket, key, rule in rules], time())
+    except ratelimit.Limited as error:
+        raise HTTPException(429, f"Әрекет тым жиі қайталанды. {wait_text(error.retry_after)} кейін қайта көріңіз.",
+                            headers={"Retry-After": str(error.retry_after)})
+
+
 def room_error(error):
     return HTTPException(error.status, str(error))
 
@@ -281,6 +300,7 @@ def signed_in(request, response, db, user, profile, now):
 
 @app.post("/api/auth/register")
 def register(request: Request, response: Response, body: Registration):
+    limit(request, ("register", "", ratelimit.REGISTER_IP))
     with storage.transaction(write=True) as db:
         now = time()
         profile = anonymous_profile(request, db)
@@ -293,6 +313,8 @@ def register(request: Request, response: Response, body: Registration):
 
 @app.post("/api/auth/login")
 def login(request: Request, response: Response, body: Credentials):
+    limit(request, ("login", "", ratelimit.LOGIN_IP),
+          ("login-account", body.email.strip().casefold(), ratelimit.LOGIN_ACCOUNT))
     with storage.transaction(write=True) as db:
         try:
             user = accounts.login(db, body.email, body.password)
@@ -305,6 +327,7 @@ def login(request: Request, response: Response, body: Credentials):
 def google_login(request: Request, response: Response, body: GoogleToken):
     if not GOOGLE_CLIENT_ID:
         raise HTTPException(404, "Google арқылы кіру бапталмаған.")
+    limit(request, ("google", "", ratelimit.GOOGLE_IP))
     now = time()
     # Verify with Google before taking the database lock.
     try:
@@ -329,6 +352,7 @@ def logout(request: Request, response: Response):
 
 @app.post("/api/duel")
 def open_room(request: Request):
+    limit(request, ("rooms", "", ratelimit.ROOMS_IP))
     with storage.transaction(write=True) as db:
         now = time()
         user = require_login(request, db, now)
@@ -341,6 +365,7 @@ def open_room(request: Request):
 
 @app.post("/api/duel/{code}/join")
 def join_room(request: Request, code: str):
+    limit(request, ("join", "", ratelimit.JOIN_IP), ("duel-join", "", ratelimit.DUEL_JOIN))
     with storage.transaction(write=True) as db:
         now = time()
         user = require_login(request, db, now)
@@ -381,6 +406,8 @@ def my_lessons(request: Request):
 
 @app.post("/api/classes")
 def open_lesson(request: Request, body: Lesson):
+    limit(request, ("rooms", "", ratelimit.ROOMS_IP))
+
     def run(db, now):
         teacher = require_teacher(request, db, now)
         filters = {k: v for k, v in body.model_dump(include={"era", "topic", "region"}).items() if v}
@@ -455,6 +482,7 @@ def lesson_state(request: Request, code: str):
 
 @app.post("/api/class/{code}/join")
 def join_lesson(request: Request, response: Response, code: str, body: Student):
+    limit(request, ("join", "", ratelimit.JOIN_IP), ("lesson-join", code.strip().upper(), ratelimit.LESSON_JOIN))
     token = request.cookies.get(COOKIE)
 
     def run(db, now):

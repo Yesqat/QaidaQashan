@@ -80,7 +80,15 @@ def class_avatars(db):
                   WHERE avatar IS NOT NULL AND removed IS NULL""")
 
 
-MIGRATIONS = [profiles, accounts, sign_in_methods, classrooms, class_removals, class_avatars]
+def rate_limits(db):
+    # Request counts per client and time window, shared by every server worker.
+    db.execute("""CREATE TABLE rate_limits (
+        bucket TEXT NOT NULL, key TEXT NOT NULL, started REAL NOT NULL, count INTEGER NOT NULL,
+        PRIMARY KEY(bucket,key,started)
+    )""")
+
+
+MIGRATIONS = [profiles, accounts, sign_in_methods, classrooms, class_removals, class_avatars, rate_limits]
 
 
 def migrate(db):
