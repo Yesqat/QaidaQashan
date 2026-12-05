@@ -360,3 +360,132 @@
   .class .class-avatars button {transition:none}
   .class .class-avatars button:hover:not(:disabled) {transform:none}
 }
+
+/* Lesson form: picking events by hand and the answer mode */
+.class-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.class-filters {border:0;margin:0;padding:0;min-width:0;width:100%;transition:opacity .2s}
+.class-filters:disabled {opacity:.4}
+.class-filters:disabled select {cursor:not-allowed}
+.class-choice[aria-disabled=true] {opacity:.4}
+.class .class-choice button:disabled {cursor:not-allowed}
+.class-manual {display:grid;gap:10px;width:100%;padding:14px;border-radius:14px;background:#f6efe1}
+.class-check {display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;color:var(--ink);cursor:pointer}
+.class-check input {width:20px;height:20px;accent-color:var(--ink);flex:none;margin:0}
+.class-manual .map-open {justify-self:start}
+.class-manual .map-open:disabled {opacity:.45;cursor:not-allowed}
+.class-picked {margin:0;padding-left:22px;display:grid;gap:3px;font-size:14px;color:var(--ink)}
+.class-picked li::marker {color:#8a5a14;font-weight:700}
+.class-choice-note {display:block;margin-top:6px;font-size:13px;color:var(--muted);line-height:1.45}
+.class-pick {padding-bottom:8px}
+.class-pick-lead {margin:6px 0 14px;color:var(--muted);line-height:1.5}
+.class-pick .event-card {position:relative}
+.class-pick .event-card[aria-pressed=true] {border-color:var(--ink);box-shadow:0 0 0 3px #e3c48d}
+.class-pick .event-card:disabled {opacity:.5;cursor:not-allowed}
+.class-pick-badge {
+  position:absolute;top:10px;right:10px;z-index:1;display:grid;place-items:center;width:34px;height:34px;
+  border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:15px;box-shadow:0 0 0 3px #fffcf5
+}
+.class-pick-bar {
+  position:sticky;bottom:12px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-top:16px;padding:12px 12px 12px 18px;border-radius:16px;background:var(--card);border:1px solid var(--trim);box-shadow:var(--shade)
+}
+.class-pick-bar span {font-size:14px;color:var(--muted)}
+.class-pick-bar b {color:var(--ink);font-size:16px}
+
+/* Lesson results for the teacher */
+.class .report .duel-intro {max-width:none}
+.report-actions {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-6px 0 18px}
+.report-actions a.qq-primary {display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:600;text-decoration:none}
+.report-actions small {flex-basis:100%;font-size:13px;color:var(--muted)}
+.report-live {margin:0 0 16px;padding:10px 14px;border-radius:12px;background:#fff1df;color:#7e3019;font-size:14px}
+.report-tiles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 26px}
+.report-tiles>div {min-width:0;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--trim)}
+.report-tiles dt {font-size:13px;font-weight:650;color:var(--muted)}
+.report-tiles dd {margin:4px 0 2px;font:600 28px/1.15 var(--serif);color:var(--ink)}
+.report-tiles dd.report-name {font-size:18px;line-height:1.3}
+.report-tiles small {font-size:12px;color:var(--muted);line-height:1.4}
+.report-section {margin:0 0 30px;scroll-margin-top:16px}
+.report-section h2 {display:flex;align-items:center;gap:8px;margin:0 0 12px;font:600 22px var(--serif);color:var(--ink)}
+.report-section-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.report-section-head h2 {margin:0}
+.report-pick {display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.report-pick select {min-height:40px;max-width:260px;padding:0 12px;border-radius:10px;border:1px solid var(--trim);background:white;font:inherit;font-weight:500}
+.report-scroll {overflow-x:auto;border-radius:14px;border:1px solid var(--trim);background:var(--card)}
+.report-table {width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
+.report-table th {text-align:left;padding:10px 12px;font-size:12px;font-weight:650;color:var(--muted);background:#f6efe1;white-space:nowrap}
+.report-table td {padding:9px 12px;border-top:1px solid var(--trim);vertical-align:middle}
+.report-table .num {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.report-table td[data-exact=true] {color:#2f6b3a;font-weight:700}
+.report-rating tr[data-current=true] td {background:#fbf4e4}
+.report-who {display:flex;align-items:center;gap:10px;font-weight:650;white-space:nowrap}
+.report-who .class-face {width:32px;height:32px}
+.report-percent {position:relative;display:block;min-width:92px;height:22px;border-radius:7px;background:#ede8db;overflow:hidden}
+.report-percent span {position:absolute;inset:0 auto 0 0;background:#d9b26f}
+.report-percent b {position:relative;display:block;padding:0 8px;font-size:12px;line-height:22px}
+.report-more {min-height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--trim);background:white;font-size:13px;font-weight:650;white-space:nowrap}
+.report-more:hover {border-color:var(--ink)}
+.report-tag {display:inline-block;margin-left:6px;padding:1px 7px;border-radius:6px;background:#fff1df;color:#7e3019;font-size:11px;font-style:normal}
+.report-student {display:grid;gap:14px;padding:18px;margin-bottom:14px}
+.report-student[data-current=false] {display:none}
+.report-student>header {display:flex;align-items:center;gap:12px}
+.report-student>header>div {flex:1;min-width:0}
+.report-student h3 {margin:0;font:600 20px var(--serif)}
+.report-student>header span {font-size:13px;color:var(--muted)}
+.report-student>header .report-percent {width:130px;flex:none}
+.report-facts {display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0}
+.report-facts>div {padding:9px 12px;border-radius:11px;background:#f6efe1}
+.report-facts dt {font-size:12px;color:var(--muted)}
+.report-facts dd {margin:2px 0 0;font-weight:700;font-size:16px}
+.report-note {margin:0;font-size:14px;line-height:1.5;color:var(--muted)}
+.report-foot {font-size:12px;color:var(--muted);text-align:center}
+@media(max-width:760px){
+  .report-tiles {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .report-tiles>div {padding:12px}
+  .report-tiles dd {font-size:22px}
+  .report-tiles dd.report-name {font-size:15px}
+  .report-table {font-size:13px;min-width:640px}
+  .report-table th,.report-table td {padding:8px 9px}
+  .report-student {padding:14px}
+  .report-student>header {flex-wrap:wrap}
+  .report-student>header .report-percent {width:100%}
+  .report-pick select {max-width:200px}
+}
+/* PDF: the browser's print view of the report shows every student and no controls. */
+@page report {size:A4 landscape;margin:11mm}
+@media print {
+  .report {page:report}
+  :root:has(.report),body:has(.report),.qq-results:has(.report) {background:white;min-height:0}
+  .qq-results:has(.report) {max-width:none;padding:0}
+  .qq-results:has(.report)>header,.qq-results:has(.report)>.play-warning,
+  .report-actions,.report-screen,.report-pick,.report-live {display:none!important}
+  .report {color:#000;font-size:11px}
+  .report .duel-intro {margin:0 0 10px}
+  .report h1 {font-size:22px;margin:4px 0 8px}
+  .report .class-tags {margin:0 0 12px}
+  .report-tiles {grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:14px}
+  .report-tiles>div {padding:8px 10px;border-radius:8px;break-inside:avoid}
+  .report-tiles dd {font-size:17px}
+  .report-tiles dd.report-name {font-size:12px}
+  .report-tiles small {font-size:9px}
+  .report-section {margin-bottom:14px}
+  .report-section h2 {font-size:15px;margin-bottom:6px;break-after:avoid}
+  .report-scroll {overflow:visible;border-radius:6px}
+  .report-table {font-size:10px}
+  .report-table th {font-size:9px;padding:5px 6px;white-space:normal}
+  .report-table td {padding:4px 6px}
+  .report-table tr {break-inside:avoid}
+  .report-who .class-face {width:20px;height:20px;box-shadow:none}
+  .report-percent {min-width:60px;height:14px}
+  .report-percent b {font-size:9px;line-height:14px}
+  .report-rating tr[data-current=true] td {background:none}
+  .report-student,.report-student[data-current=false] {display:grid;gap:6px;padding:10px;margin-bottom:8px;box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+  .report-student h3 {font-size:14px}
+  .report-student .class-face {width:28px;height:28px}
+  .report-facts {grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .report-facts>div {padding:4px 6px;border-radius:5px}
+  .report-facts dt {font-size:8px}
+  .report-facts dd {font-size:11px}
+  .report .report-note {font-size:10px}
+  .report-student>header span {font-size:10px}
+  * {-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

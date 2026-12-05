@@ -107,6 +107,14 @@ def finalize(game, timed_out):
     game["status"] = "round_result"
 
 
+def chosen(game, payload):
+    """With four-choice answers, only the round's options are accepted."""
+    options = game["choices"][game["round"] - 1]
+    year, point = payload.get("year"), payload.get("point")
+    return (year is None or year in options["years"]) and (point is None or any(
+        point["lat"] == p["lat"] and point["lng"] == p["lng"] for p in options["places"]))
+
+
 def transition(game, now, action, payload=None):
     phase = game["status"]
     if phase == "playing" and game["deadline"] is not None and now >= game["deadline"]:
@@ -115,6 +123,8 @@ def transition(game, now, action, payload=None):
         return
     if action == "resume":
         return
+    if action in ("draft", "submit") and phase == "playing" and game.get("choices") and not chosen(game, payload):
+        raise InvalidTransition
     if action == "ready" and phase in ("loading", "playing"):
         if phase == "loading":
             deadline = None if game.get("mode") == "practice" else now + game["round_seconds"]
@@ -145,6 +155,8 @@ def public_state(game, now):
         if game.get(room):
             state[room] = game[room]
     state["asset"] = catalog.asset(current(game))
+    if game.get("choices"):
+        state["choices"] = game["choices"][game["round"] - 1]
     if state["mode"] == "practice":
         keys = ("id", "description_kk", "supports", "yaw", "pitch", "importance", "basis")
         state["hints"] = [{k: c[k] for k in keys} for c in current(game)["visible_clues"]]

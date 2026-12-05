@@ -69,6 +69,10 @@ export type Lesson = {
   removed?: boolean
   /** Avatars other students in the lesson already chose. */
   taken?: string[]
+  /** How students answer: the year slider and the map, or four options for each. */
+  answers?: 'map' | 'choices'
+  /** The teacher picked the events in the catalog instead of using filters. */
+  picked?: boolean
 }
 export type LessonItem = {code:string; title:string; status:Lesson['status']; created:number; count:number}
 export type Card = Facets & {
@@ -138,6 +142,8 @@ export type Game = {
   class?: string
   round_count: number
   hints?: Clue[]
+  // Lesson rounds with four-choice answers: the options for this round.
+  choices?: {years:number[]; places:{label:string; lat:number; lng:number}[]}
   round: number
   status: 'loading' | 'playing' | 'round_result' | 'game_summary'
   server_time: number
@@ -201,3 +207,33 @@ export const formatScore = (n: number) => n.toLocaleString('ru-RU')
 export const MIN_YEAR = -4999
 export const maxYear = () => new Date().getFullYear()
 export const yearLabel = (year:number) => year <= 0 ? `${1-year} б.з.д.` : String(year)
+
+/** One answer of a student in the lesson report. */
+export type ReportAnswer = {
+  round:number; event:string; date:string; location:string; year:number|null; year_text:string|null
+  year_error:number|null; distance_km:number|null; place:string|null; exact_year:boolean; exact_place:boolean
+  time_score:number; location_score:number; score:number; timed_out:boolean; answered:boolean
+}
+type ReportPick = {round:number; event:string; score:number}
+export type ReportStudent = {
+  id:number; name:string; avatar?:string|null; rank:number; total:number; percent:number
+  answered:number; finished:boolean; average:number|null; time_score:number; location_score:number
+  year_error:number|null; distance_km:number|null; exact_years:number; exact_places:number; timeouts:number
+  best:ReportPick|null; worst:ReportPick|false|null; rounds:ReportAnswer[]
+}
+export type ReportRound = {
+  round:number; event:string; date:string; location:string; answered:number; average:number|null
+  time_score:number|null; location_score:number|null; exact_years:number; exact_places:number
+  best:string[]; best_score:number|null
+}
+/** Lesson results for its teacher: statistics by student and by round. */
+export type LessonReport = {
+  code:string; title:string; teacher_name:string; status:Lesson['status']
+  created_text:string; started_text:string|null; finished_text:string|null; generated_text:string
+  round_count:number; round_seconds:number; answers:'map'|'choices'; max_total:number
+  summary:{
+    students:number; played:number; finished:number; average:number|null; median:number|null; percent:number|null
+    best:string[]; hardest:{round:number; event:string; average:number}|null; easiest:{round:number; event:string; average:number}|null
+  }
+  students:ReportStudent[]; rounds:ReportRound[]
+}

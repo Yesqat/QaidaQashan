@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, Copy, Expand, Flag, GraduationCap, Hourglass, Play, QrCode, TrendingUp, UserMinus, UserRound, Users, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BarChart3, Check, Copy, Expand, Flag, GraduationCap, Hourglass, Play, QrCode, Search, TrendingUp, UserMinus, UserRound, Users, X } from 'lucide-react'
 import { ApiError, formatScore as fmt, problem, request, type Filters, type Info, type Lesson, type LessonItem, type Start, type Student, type User } from './api'
 import { Brand, FilterFields, matches } from './Home'
 import { AuthForm } from './Account'
 import { qrMatrix } from './qr'
 import { Avatar, AVATARS, AVATAR_IDS } from './avatars'
+import { loadDraft, saveDraft, Picker, PICK_LIMIT, type LessonDraft } from './ClassPick'
+import { Report } from './ClassReport'
 
 const statusName = {waiting:'Күтуде', playing:'Жүріп жатыр', finished:'Аяқталды'}
 const ROUNDS = [5, 10]
@@ -190,32 +192,37 @@ export function ClassLive({code, round}:{code:string; round:number}) {
   return <ClassBoard lesson={lesson} rounds={round} from={round-1}/>
 }
 
-function Choice({label, options, value, onChange, unit}:{label:string; options:number[]; value:number; onChange:(n:number)=>void; unit:string}) {
-  return <div className="class-choice" role="radiogroup" aria-label={label}>
+function Choice({label, options, value, onChange, unit, disabled}:{label:string; options:number[]; value:number; onChange:(n:number)=>void; unit:string; disabled?:boolean}) {
+  return <div className="class-choice" role="radiogroup" aria-label={label} aria-disabled={disabled || undefined}>
     <span>{label}</span>
-    <div>{options.map(n=><button key={n} type="button" role="radio" aria-checked={n===value} onClick={()=>onChange(n)}>{n} {unit}</button>)}</div>
+    <div>{options.map(n=><button key={n} type="button" role="radio" aria-checked={n===value} disabled={disabled} onClick={()=>onChange(n)}>{n} {unit}</button>)}</div>
   </div>
 }
 
-function settingsText(lesson:Pick<Lesson,'round_count'|'round_seconds'|'filters'>) {
+function settingsText(lesson:Pick<Lesson,'round_count'|'round_seconds'|'filters'|'answers'|'picked'>) {
   return [`${lesson.round_count} раунд`, `раундқа ${lesson.round_seconds} сек`,
+    ...(lesson.picked ? ['Мұғалім таңдаған оқиғалар'] : []), ...(lesson.answers==='choices' ? ['4 нұсқадан таңдау'] : []),
     ...Object.values(lesson.filters).filter(Boolean)] as string[]
 }
 
 function Create({info, go}:{info?:Info; go:(page:string)=>void}) {
-  const [title,setTitle] = useState('Қазақстан тарихы')
-  const [filters,setFilters] = useState<Filters>({})
-  const [rounds,setRounds] = useState(5)
-  const [seconds,setSeconds] = useState(120)
+  // The form is kept as a draft, so a trip to the catalog to pick events loses nothing.
+  const [draft,setDraft] = useState<LessonDraft>(loadDraft)
+  const {title, filters, rounds, seconds, answers, manual, picked} = draft
+  const change = (patch:Partial<LessonDraft>) => setDraft(d=>{ const next = {...d, ...patch}; saveDraft(next); return next })
   const [working,setWorking] = useState(false)
   const [issue,setIssue] = useState('')
   const available = info?.filters.reduce((sum,group)=>sum+(matches(group,filters)?group.count:0),0) ?? 0
+  const ready = manual ? picked.length>0 : available>=rounds
   async function submit(event:FormEvent) {
     event.preventDefault()
     setWorking(true)
     setIssue('')
     try {
-      const lesson = await request<Lesson>('classes',{title:title.trim(), ...filters, rounds, seconds})
+      const body = manual ? {title:title.trim(), events:picked.map(p=>p.id), seconds, answers}
+        : {title:title.trim(), ...filters, rounds, seconds, answers}
+      const lesson = await request<Lesson>('classes', body)
+      saveDraft(null)
       go('class/'+lesson.code)
     } catch (e) { setIssue(problem(e,'Сабақ бөлмесі ашылмады. Қайта көріңіз.')) }
     finally { setWorking(false) }
@@ -224,16 +231,41 @@ function Create({info, go}:{info?:Info; go:(page:string)=>void}) {
     <h2>Жаңа сабақ</h2>
     <label className="class-field">Сабақтың атауы
       <input value={title} required minLength={2} maxLength={80} placeholder="Мысалы, 7-сынып · Алтын Орда"
-        onChange={e=>setTitle(e.target.value)}/>
+        onChange={e=>change({title:e.target.value})}/>
     </label>
-    <FilterFields info={info} filters={filters} setFilters={setFilters}/>
-    <Choice label="Раунд саны" options={ROUNDS} value={rounds} onChange={setRounds} unit="раунд"/>
-    <Choice label="Бір раунд уақыты" options={SECONDS} value={seconds} onChange={setSeconds} unit="сек"/>
-    <small className="class-count" data-low={available<rounds}>
-      {available<rounds ? `Сүзгіге сай ${available} оқиға бар. Кемінде ${rounds} оқиға керек.` : `Сүзгіге сай ${available} оқиға бар. Оқушылардың бәріне бірдей ${rounds} оқиға беріледі.`}
+    <fieldset className="class-filters" disabled={manual}>
+      <legend className="class-sr">Сүзгілер</legend>
+      <FilterFields info={info} filters={filters} setFilters={next=>change({filters:next})}/>
+    </fieldset>
+    <div className="class-manual">
+      <label className="class-check">
+        <input type="checkbox" checked={manual} onChange={e=>change({manual:e.target.checked})}/>
+        Оқиғаларды каталогтан өзім таңдаймын
+      </label>
+      <button type="button" className="map-open" disabled={!manual} onClick={()=>go('class/pick')}>
+        <Search/>Каталогтан таңдау{manual && picked.length ? ` · ${picked.length}` : ''}
+      </button>
+      {manual && picked.length>0 && <ol className="class-picked">{picked.map(p=><li key={p.id}>{p.title}</li>)}</ol>}
+    </div>
+    <Choice label="Раунд саны" options={ROUNDS} value={rounds} onChange={n=>change({rounds:n})} unit="раунд" disabled={manual}/>
+    <Choice label="Бір раунд уақыты" options={SECONDS} value={seconds} onChange={n=>change({seconds:n})} unit="сек"/>
+    <div className="class-choice" role="radiogroup" aria-label="Жауап беру тәсілі">
+      <span>Жауап беру тәсілі</span>
+      <div>
+        <button type="button" role="radio" aria-checked={answers==='map'} onClick={()=>change({answers:'map'})}>Жыл жүгірткісі мен карта</button>
+        <button type="button" role="radio" aria-checked={answers==='choices'} onClick={()=>change({answers:'choices'})}>4 нұсқадан таңдау</button>
+      </div>
+      <small className="class-choice-note">{answers==='choices'
+        ? 'Оқушылар жылды да, орынды да 4 нұсқаның бірін басып таңдайды.'
+        : 'Оқушылар жылды жүгірткімен таңдап, орынды картадан белгілейді.'}</small>
+    </div>
+    <small className="class-count" data-low={!ready}>
+      {manual ? (picked.length ? `${picked.length} оқиға таңдалды. Оқушыларға осы ретпен беріледі.`
+          : `Каталогтан 1–${PICK_LIMIT} оқиға таңдаңыз.`)
+        : available<rounds ? `Сүзгіге сай ${available} оқиға бар. Кемінде ${rounds} оқиға керек.` : `Сүзгіге сай ${available} оқиға бар. Оқушылардың бәріне бірдей ${rounds} оқиға беріледі.`}
     </small>
     {issue && <div className="auth-error" role="alert">{issue}</div>}
-    <button className="qq-primary" disabled={working || available<rounds || title.trim().length<2}>
+    <button className="qq-primary" disabled={working || !ready || title.trim().length<2}>
       {working ? 'Ашылуда…' : 'Сабақ бөлмесін ашу'}<ArrowRight/>
     </button>
   </form>
@@ -376,10 +408,12 @@ function TeacherRoom({lesson, setLesson, go}:{lesson:Lesson; setLesson:(l:Lesson
                 if (window.confirm('Сабақты аяқтайсыз ба? Рейтинг бекітіледі, жаңа оқушы қосыла алмайды.')) void act('finish')
               }}><Flag/>Сабақты аяқтау</button>
               <small>Оқушылар өз қарқынымен ойнайды. Рейтинг автоматты түрде жаңарады.</small>
+              <button className="map-open" onClick={()=>go(`class/${lesson.code}/report`)}><BarChart3/>Нәтиже мен статистика</button>
             </>
           : <>
               <p>Сабақ аяқталды. Рейтинг бекітілді.</p>
-              <button className="qq-primary" onClick={()=>go('class')}>Жаңа сабақ<ArrowRight/></button>
+              <button className="qq-primary" onClick={()=>go(`class/${lesson.code}/report`)}><BarChart3/>Нәтиже мен статистика</button>
+              <button className="map-open" onClick={()=>go('class')}>Жаңа сабақ<ArrowRight/></button>
             </>}
         </div>
       </div>
@@ -589,6 +623,15 @@ function Room({code, busy, error, onStart, onRetry, go}:Props & {code:string}) {
 }
 
 export default function Classroom(props:Props) {
-  const code = (props.page.split('/')[1] ?? '').toUpperCase()
+  if (props.page==='class/pick' && props.user?.role==='teacher')
+    return <Page go={props.go} back={['class','Сабақ бөлмелері']} error={props.error} onRetry={props.onRetry}>
+      <Picker info={props.info} go={props.go}/>
+    </Page>
+  const [, part='', view] = props.page.split('/')
+  const code = part.toUpperCase()
+  if (code && view==='report' && props.user?.role==='teacher')
+    return <Page go={props.go} back={['class/'+code,'Сабақ бөлмесі']} error={props.error} onRetry={props.onRetry}>
+      <Report key={code} code={code}/>
+    </Page>
   return code ? <Room key={code} code={code} {...props}/> : <Lobby {...props}/>
 }

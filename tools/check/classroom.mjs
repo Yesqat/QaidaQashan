@@ -143,8 +143,17 @@ try {
   await teacher.screenshot({path:'qa/class-projector.png'})
   await teacher.keyboard.press('Escape')
 
+  // Dias moves on to round 2, Aru stays on the round 1 result.
+  await dias.getByRole('button',{name:'Келесі раунд'}).click()
+  await dias.locator('[data-state="playing"]').waitFor({timeout:20000})
   await teacher.getByRole('button',{name:'Сабақты аяқтау'}).click()
   await teacher.getByText('Сабақ аяқталды. Рейтинг бекітілді.').waitFor()
+  // The finish stops every lesson game: a student in a round is sent to the final rating,
+  // and the next round no longer opens.
+  await dias.getByRole('heading',{name:'Сабақ аяқталды'}).waitFor({timeout:12000})
+  assert.equal(await (await dias.request.get(url+'/api/game')).json(),null)
+  await aru.getByRole('button',{name:'Келесі раунд'}).click()
+  await aru.getByRole('heading',{name:'Сабақ аяқталды'}).waitFor({timeout:10000})
   await students[1].goto(url+'/#class/'+code)
   await students[1].getByRole('heading',{name:'Сабақ аяқталды'}).waitFor({timeout:10000})
   await snap(students[1],'student-finished')

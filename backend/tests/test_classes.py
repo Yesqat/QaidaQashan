@@ -1,3 +1,4 @@
+import io
 import re
 import tempfile
 import unittest
@@ -5,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 
 from backend import accounts, catalog, classes, game, main, storage
 
@@ -171,14 +173,68 @@ class ClassesTest(unittest.TestCase):
         self.assertEqual(totals, sorted(totals, reverse=True))
         self.assertEqual([p["rank"] for p in board["players"]][-1], 3)
 
-        # After the finish the rating is frozen and nobody new joins or starts.
-        self.play_round(dias, second)
+        # After the finish every lesson game stops, the rating is frozen and nobody new joins or starts.
+        self.post(dias, f"/api/game/{second['game_id']}/{second['round']}/ready", status=410)
+        self.post(dias, f"/api/game/{second['game_id']}/{second['round']}/next", status=410)
+        self.assertIsNone(self.get(dias, "/api/game"))
+        self.assertIsNone(self.get(aru, "/api/game"))
+        self.clock.return_value += 1000
         self.assertEqual(self.get(teacher, f"/api/class/{code}")["players"], board["players"])
         self.post(late, "/api/game", dict(mode="class", room=code), status=409)
         self.post(self.other(), f"/api/class/{code}/join", dict(name="Жаңа"), status=409)
-        self.assertEqual(self.post(dias, "/api/game", dict(mode="class", room=code))["game_id"], second["game_id"])
+        self.post(dias, "/api/game", dict(mode="class", room=code), status=409)
+        # Students keep playing ordinary games.
+        self.assertEqual(self.post(dias, "/api/game", dict(mode="classic"))["mode"], "classic")
         self.post(teacher, f"/api/classes/{code}/players/{board['players'][0]['id']}/remove", status=409)
         self.assertEqual(self.get(aru, "/api/progress")["attempts"], 5)
+
+    def test_picked_events_and_four_choices(self):
+        teacher = self.teacher()
+        ids = [c["canonical_event_id"] for c in self.get(teacher, "/api/catalog")][:12]
+        picked = [ids[4], ids[1], ids[7]]
+        self.post(teacher, "/api/classes", dict(title="Тарих", events=picked, era="x"), status=422)
+        self.post(teacher, "/api/classes", dict(title="Тарих", events=[ids[0], ids[0]]), status=422)
+        self.post(teacher, "/api/classes", dict(title="Тарих", events=ids[:11]), status=422)
+        self.post(teacher, "/api/classes", dict(title="Тарих", events=["жоқ"]), status=409)
+        self.post(teacher, "/api/classes", dict(title="Тарих", answers="guess"), status=422)
+
+        # The teacher's events are played in the chosen order, with four options each.
+        room = self.post(teacher, "/api/classes", dict(title="Тарих", events=picked, answers="choices", rounds=10))
+        code = room["code"]
+        self.assertEqual((room["round_count"], room["picked"], room["answers"], room["filters"]), (3, True, "choices", {}))
+        aru = self.other()
+        self.assertEqual(self.post(aru, f"/api/class/{code}/join", dict(name="Ару"))["answers"], "choices")
+        self.post(teacher, f"/api/classes/{code}/start")
+        state = self.post(aru, "/api/game", dict(mode="class", room=code))
+        played = []
+        for number in range(1, 4):
+            state = self.post(aru, f"/api/game/{state['game_id']}/{number}/ready")
+            event = self.student_event(aru)
+            played.append(event["canonical_event_id"])
+            options = state["choices"]
+            self.assertEqual((len(set(options["years"])), len({p["label"] for p in options["places"]})), (4, 4))
+            self.assertIn(classes.answer_year(event), options["years"])
+            right = next(p for p in options["places"] if p["label"] == event["location_label"])
+            wrong = next(y for y in options["years"] if y != classes.answer_year(event))
+            # Only the round's options are accepted.
+            outside = max(options["years"]) + 1 if max(options["years"]) < 2000 else min(options["years"]) - 1
+            self.post(aru, f"/api/game/{state['game_id']}/{number}/draft",
+                      dict(revision=1, year=outside, point=None), status=409)
+            self.post(aru, f"/api/game/{state['game_id']}/{number}/submit",
+                      dict(year=classes.answer_year(event), point=dict(lat=1, lng=1)), status=409)
+            year = classes.answer_year(event) if number < 3 else wrong
+            result = self.post(aru, f"/api/game/{state['game_id']}/{number}/submit",
+                               dict(year=year, point=dict(lat=right["lat"], lng=right["lng"])))["results"][-1]
+            self.assertEqual(result["location_score"], 2500)
+            self.assertEqual(result["time_score"] == 2500, number < 3)
+            state = self.post(aru, f"/api/game/{state['game_id']}/{number}/next")
+        self.assertEqual(played, picked)
+        self.assertEqual(state["status"], "game_summary")
+
+        # Lessons with filters and ordinary games keep the slider and the map.
+        filtered = self.post(teacher, "/api/classes", dict(title="Тарих"))
+        self.assertEqual((filtered["answers"], filtered["picked"], filtered["round_count"]), ("map", False, 5))
+        self.assertNotIn("choices", self.post(aru, "/api/game", dict(mode="classic")))
 
     def test_avatars_are_unique_in_a_lesson(self):
         self.assertEqual(len(classes.AVATARS), 30)
@@ -296,6 +352,102 @@ class ClassesTest(unittest.TestCase):
         # A teacher still plays every ordinary mode, including a classic game.
         self.assertEqual(self.post(teacher, "/api/game")["mode"], "classic")
         self.assertEqual(self.post(teacher, "/api/duel")["status"], "waiting")
+
+    def test_report_and_excel(self):
+        teacher = self.teacher("Сабақ мұғалімі")
+        code = self.post(teacher, "/api/classes", dict(title="7-сынып тарихы", rounds=5, seconds=60))["code"]
+        aru, dias, kicked, late = self.other(), self.other(), self.other(), self.other()
+        self.post(aru, f"/api/class/{code}/join", dict(name="Ару", avatar="ukili"))
+        self.post(dias, f"/api/class/{code}/join", dict(name="Диас"))
+        player = self.post(kicked, f"/api/class/{code}/join", dict(name="Шығарылған"))["me"]
+        self.post(late, f"/api/class/{code}/join", dict(name="Кешіккен"))
+
+        # Before the start, everyone is listed with no answers.
+        report = self.get(teacher, f"/api/classes/{code}/report")
+        self.assertEqual(report["summary"]["students"], 4)
+        self.assertEqual(report["summary"]["played"], 0)
+        self.assertTrue(all(r["answered"] == 0 for r in report["rounds"]))
+
+        self.post(teacher, f"/api/classes/{code}/start")
+        self.post(teacher, f"/api/classes/{code}/players/{player}/remove")
+        state = self.post(aru, "/api/game", dict(mode="class", room=code))
+        for _ in range(5):
+            state = self.play_round(aru, state, exact=True)
+        state = self.post(dias, "/api/game", dict(mode="class", room=code))
+        state = self.play_round(dias, state, exact=False)
+        state = self.play_round(dias, state, exact=True)
+
+        report = self.get(teacher, f"/api/classes/{code}/report")
+        self.assertEqual((report["title"], report["teacher_name"], report["round_count"]),
+                         ("7-сынып тарихы", "Сабақ мұғалімі", 5))
+        names = [s["name"] for s in report["students"]]
+        self.assertEqual(names[:2], ["Ару", "Диас"])
+        self.assertNotIn("Шығарылған", names)
+        aru_stats, dias_stats = report["students"][:2]
+        rating = self.get(teacher, f"/api/class/{code}")["players"]
+        self.assertEqual([(p["name"], p["total"]) for p in rating], [(s["name"], s["total"]) for s in report["students"]])
+        self.assertEqual((aru_stats["answered"], aru_stats["finished"], aru_stats["exact_years"]), (5, True, 5))
+        self.assertEqual(aru_stats["percent"], round(100 * aru_stats["total"] / 25000))
+        self.assertEqual(aru_stats["time_score"] + aru_stats["location_score"], aru_stats["total"])
+        self.assertEqual(aru_stats["avatar"], "ukili")
+        self.assertEqual((dias_stats["answered"], dias_stats["finished"]), (2, False))
+        self.assertEqual(dias_stats["rounds"][0]["year_text"], "500 б.з.д.")
+        self.assertGreater(dias_stats["rounds"][0]["year_error"], 0)
+        self.assertEqual([r["round"] for r in dias_stats["rounds"]], [1, 2])
+        self.assertEqual(report["students"][2]["answered"], 0)
+        self.assertEqual([r["answered"] for r in report["rounds"]], [2, 2, 1, 1, 1])
+        self.assertEqual(report["rounds"][0]["best"], ["Ару"])
+        self.assertEqual(report["summary"]["played"], 2)
+        self.assertEqual(report["summary"]["best"], ["Ару"])
+        self.assertIsNone(report["finished_text"])
+
+        # The Excel file has the summary, every answer and the rounds.
+        result = teacher.get(f"/api/classes/{code}/report.xlsx")
+        self.assertEqual(result.status_code, 200)
+        self.assertIn("spreadsheetml", result.headers["content-type"])
+        self.assertIn(f"QaidaQashan-{code}.xlsx", result.headers["content-disposition"])
+        book = load_workbook(io.BytesIO(result.content))
+        self.assertEqual(book.sheetnames, ["Қорытынды", "Оқушылар бойынша", "Раундтар бойынша"])
+        cells = [c for row in book["Қорытынды"].iter_rows(values_only=True) for c in row if c is not None]
+        self.assertIn("7-сынып тарихы", cells)
+        self.assertIn("Ару", cells)
+        self.assertNotIn("Шығарылған", cells)
+        self.assertEqual(book["Оқушылар бойынша"].max_row, 1 + 5 + 2)
+        self.assertEqual(book["Раундтар бойынша"].max_row, 1 + 5)
+
+        # Only the lesson's teacher gets the results.
+        other = self.teacher("Басқа мұғалім")
+        self.get(other, f"/api/classes/{code}/report", status=404)
+        self.assertEqual(other.get(f"/api/classes/{code}/report.xlsx").status_code, 404)
+        self.get(aru, f"/api/classes/{code}/report", status=401)
+        self.assertEqual(self.other().get(f"/api/classes/{code}/report.xlsx").status_code, 401)
+
+        # After the finish the report matches the frozen rating.
+        self.post(teacher, f"/api/classes/{code}/finish")
+        final = self.get(teacher, f"/api/classes/{code}/report")
+        self.assertEqual(final["status"], "finished")
+        self.assertIsNotNone(final["finished_text"])
+        self.assertEqual([(s["name"], s["total"]) for s in final["students"]],
+                         [(s["name"], s["total"]) for s in report["students"]])
+
+    def test_four_choice_report_names_the_chosen_place(self):
+        teacher = self.teacher()
+        ids = [c["canonical_event_id"] for c in self.get(teacher, "/api/catalog")][:2]
+        code = self.post(teacher, "/api/classes", dict(title="Тарих", events=ids, answers="choices"))["code"]
+        aru = self.other()
+        self.post(aru, f"/api/class/{code}/join", dict(name="Ару"))
+        self.post(teacher, f"/api/classes/{code}/start")
+        state = self.post(aru, "/api/game", dict(mode="class", room=code))
+        state = self.post(aru, f"/api/game/{state['game_id']}/1/ready")
+        place = state["choices"]["places"][0]
+        self.post(aru, f"/api/game/{state['game_id']}/1/submit",
+                  dict(year=state["choices"]["years"][0], point=dict(lat=place["lat"], lng=place["lng"])))
+        report = self.get(teacher, f"/api/classes/{code}/report")
+        self.assertEqual(report["answers"], "choices")
+        self.assertEqual(report["students"][0]["rounds"][0]["place"], place["label"])
+        book = load_workbook(io.BytesIO(teacher.get(f"/api/classes/{code}/report.xlsx").content))
+        self.assertEqual(book["Оқушылар бойынша"]["I1"].value, "Оқушы таңдаған орын")
+        self.assertEqual(book["Оқушылар бойынша"]["I2"].value, place["label"])
 
 
 if __name__ == "__main__":

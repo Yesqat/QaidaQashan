@@ -57,7 +57,7 @@ function App() {
       else if (!location.hash) go(value?'game':'home',true)
     }
     catch (e) {
-      // A student removed from the lesson sees the notice on the lesson page.
+      // A student removed from the lesson, or whose lesson has finished, sees the lesson page.
       if (e instanceof ApiError && e.status===410 && game?.class) go('class/'+game.class)
       else setError('Ойын күйі жүктелмеді. Сервермен байланысты тексеріп, қайта көріңіз.')
     }
