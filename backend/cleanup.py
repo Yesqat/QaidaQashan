@@ -12,8 +12,9 @@ INTERVAL = 3600
 
 
 def purge(db, now):
-    """Delete expired logins, old rate-limit windows and expired games. Returns the counts."""
+    """Delete expired logins, reset links, rate-limit windows and games. Returns the counts."""
     logins = db.execute("DELETE FROM logins WHERE expires<=?", (now,)).rowcount
+    resets = db.execute("DELETE FROM password_resets WHERE expires<=?", (now,)).rowcount
     limits = db.execute("SELECT COUNT(*) FROM rate_limits WHERE started<?",
                         (now - ratelimit.KEEP_SECONDS,)).fetchone()[0]
     ratelimit.purge(db, now)
@@ -22,4 +23,4 @@ def purge(db, now):
                           AND (daily_key IS NULL
                                OR (daily_key NOT LIKE 'class:%' AND daily_key NOT LIKE 'duel:%'))""",
                        (now,)).rowcount
-    return dict(logins=logins, rate_limits=limits, games=games)
+    return dict(logins=logins, password_resets=resets, rate_limits=limits, games=games)

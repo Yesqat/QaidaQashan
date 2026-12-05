@@ -18,6 +18,12 @@ SCRYPT = dict(n=2**14, r=8, p=1, dklen=32)
 GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
 GOOGLE_TOKENINFO = "https://oauth2.googleapis.com/tokeninfo"
 ROLES = ("player", "teacher")
+DELETED_NAME = "Жойылған аккаунт"
+RESET_SECONDS = 30 * 60
+# Deleting a Google-only account needs a Google sign-in made within this many seconds.
+GOOGLE_FRESH_SECONDS = 600
+# Lesson and two-player games. Other players' views and the teacher's report read them.
+SHARED_GAMES = "(daily_key LIKE 'class:%' OR daily_key LIKE 'duel:%')"
 
 
 class AccountError(Exception):
@@ -136,6 +142,62 @@ def open_session(db, user_id, expires):
 
 def close_session(db, token):
     db.execute("DELETE FROM logins WHERE token_hash=?", (digest(token),))
+
+
+def confirm(db, user_id, password, claims, now):
+    """Check the account's password, or a fresh Google sign-in to the same Google account."""
+    stored, google_id = db.execute("SELECT password,google FROM users WHERE id=?", (user_id,)).fetchone()
+    if stored:
+        if password is not None and check_password(password, stored):
+            return
+        if not (google_id and claims):
+            raise AccountError("Құпиясөз қате.")
+    if (claims and google_id and claims.get("sub") == google_id
+            and now - float(claims.get("iat", 0)) <= GOOGLE_FRESH_SECONDS):
+        return
+    raise AccountError("Google арқылы растау сәтсіз аяқталды. Қайта көріңіз.")
+
+
+def delete(db, user_id):
+    """Erase an account's personal data, sessions, progress and private games.
+
+    Lesson and two-player games stay without the account's name, so the teacher's report and the
+    other player's results keep working. The row remains as a nameless placeholder that holds the
+    random profile key of those games. Nobody can sign in to it."""
+    profile = db.execute("SELECT profile FROM users WHERE id=?", (user_id,)).fetchone()[0]
+    db.execute(f"""DELETE FROM attempts WHERE profile=? AND game_key NOT IN
+                    (SELECT token_hash FROM games WHERE profile=? AND {SHARED_GAMES})""", (profile, profile))
+    db.execute(f"DELETE FROM games WHERE profile=? AND (daily_key IS NULL OR NOT {SHARED_GAMES})", (profile,))
+    db.execute("DELETE FROM profiles WHERE token_hash=?", (profile,))
+    db.execute("DELETE FROM logins WHERE user=?", (user_id,))
+    db.execute("DELETE FROM password_resets WHERE user=?", (user_id,))
+    # A two-player room that nobody joined is of no use to anyone.
+    db.execute("DELETE FROM rooms WHERE host=? AND guest IS NULL", (user_id,))
+    db.execute("UPDATE users SET handle=?, name=?, password='', email=NULL, google=NULL WHERE id=?",
+               (f"deleted:{user_id}", DELETED_NAME, user_id))
+
+
+def start_reset(db, email, now):
+    """A reset token and the name for the account with this e-mail, or None."""
+    row = db.execute("SELECT id,name FROM users WHERE email=?", (email.strip().lower(),)).fetchone()
+    if not row:
+        return None
+    token = secrets.token_urlsafe(32)
+    db.execute("INSERT INTO password_resets VALUES (?,?,?)", (digest(token), row[0], now + RESET_SECONDS))
+    return token, row[1]
+
+
+def finish_reset(db, token, password, now):
+    """Set a new password, spend every reset link of the account and close all its sessions."""
+    if not 6 <= len(password) <= 128:
+        raise AccountError("Құпиясөз кемінде 6 таңбадан тұруы керек.")
+    row = db.execute("SELECT user FROM password_resets WHERE token_hash=? AND expires>?",
+                     (digest(token), now)).fetchone()
+    if not row:
+        raise AccountError("Сілтеме жарамсыз немесе оның мерзімі өтіп кеткен. Жаңа сілтеме сұратыңыз.")
+    db.execute("UPDATE users SET password=? WHERE id=?", (hash_password(password), row[0]))
+    db.execute("DELETE FROM password_resets WHERE user=?", (row[0],))
+    db.execute("DELETE FROM logins WHERE user=?", (row[0],))
 
 
 def current(db, token, now):

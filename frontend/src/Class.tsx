@@ -313,6 +313,7 @@ type Props = {
   busy: boolean
   error: string
   google?: string|null
+  reset?: boolean
   onUser: (user:User)=>void
   onStart: Start
   onRetry: ()=>void
@@ -330,7 +331,7 @@ function Page({go, back, children, error, onRetry}:{go:(page:string)=>void; back
   </main>
 }
 
-function Lobby({user, info, google, onUser, go, error, onRetry}:Props) {
+function Lobby({user, info, google, reset, onUser, go, error, onRetry}:Props) {
   const teacher = user?.role==='teacher'
   return <Page go={go} back={['home','Басты бет']} error={error} onRetry={onRetry}>
     <section className="duel-intro">
@@ -346,7 +347,7 @@ function Lobby({user, info, google, onUser, go, error, onRetry}:Props) {
         <div className="duel-card class-teacher">
           <h2>Мұғалімсіз бе?</h2>
           {user ? <p>Сабақ бөлмесін тек мұғалім ретінде тіркелген аккаунт аша алады. Сіздің аккаунтыңыз ойыншы ретінде тіркелген. Мұғалім рөлі тек тіркелу кезінде таңдалады.</p>
-          : <AuthForm role="teacher" google={google} onDone={onUser}
+          : <AuthForm role="teacher" google={google} reset={reset} onDone={onUser}
               reason="Сабақ бөлмесін ашу үшін мұғалім ретінде тіркеліңіз немесе аккаунтыңызға кіріңіз."/>}
         </div>
       </div>}

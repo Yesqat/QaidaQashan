@@ -88,7 +88,16 @@ def rate_limits(db):
     )""")
 
 
-MIGRATIONS = [profiles, accounts, sign_in_methods, classrooms, class_removals, class_avatars, rate_limits]
+def password_resets(db):
+    # Single-use password reset links sent by e-mail. Only a hash of each token is stored.
+    db.execute("""CREATE TABLE password_resets (
+        token_hash TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES users(id), expires REAL NOT NULL
+    )""")
+    db.execute("CREATE INDEX password_reset_user ON password_resets(user)")
+
+
+MIGRATIONS = [profiles, accounts, sign_in_methods, classrooms, class_removals, class_avatars, rate_limits,
+              password_resets]
 
 
 def migrate(db):

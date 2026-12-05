@@ -12,6 +12,12 @@ services:
       DAILY_TIMEZONE: ${DAILY_TIMEZONE:-Asia/Qyzylorda}
       CONTENT_SECURITY_POLICY: ${CONTENT_SECURITY_POLICY:-report-only}
       CSP_TILE_ORIGINS: ${CSP_TILE_ORIGINS:-https://tile.openstreetmap.org}
+      # Password reset e-mails. Off unless host, user, password and sender are all set, and PUBLIC_URL too.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
       # The app port is not published. Only Caddy on this compose network can reach it,
       # so its forwarded visitor address is trusted.
       FORWARDED_ALLOW_IPS: "*"

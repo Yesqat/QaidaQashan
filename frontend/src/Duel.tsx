@@ -63,12 +63,13 @@ type Props = {
   error: string
   onUser: (user:User)=>void
   google?: string|null
+  reset?: boolean
   onStart: Start
   onRetry: ()=>void
   go: (page:string)=>void
 }
 
-export default function Duel({page, user, busy, error, onUser, google, onStart, onRetry, go}:Props) {
+export default function Duel({page, user, busy, error, onUser, google, reset, onStart, onRetry, go}:Props) {
   const code = (page.split('/')[1] ?? '').toUpperCase()
   const [room,setRoom] = useState<Room|null>(null)
   const [input,setInput] = useState(code)
@@ -174,7 +175,7 @@ export default function Duel({page, user, busy, error, onUser, google, onStart, 
     </section>
     {issue && <div className="play-warning" role="alert">{issue}</div>}
     {!user ? <div className="duel-card duel-auth">
-        <AuthForm reason="«Екеуара» режимі тіркелген ойыншыларға ашылады. Тіркеліңіз немесе аккаунтыңызға кіріңіз." google={google} onDone={onUser}/>
+        <AuthForm reason="«Екеуара» режимі тіркелген ойыншыларға ашылады. Тіркеліңіз немесе аккаунтыңызға кіріңіз." google={google} reset={reset} onDone={onUser}/>
       </div>
     : room ? <div className="duel-room">
         <div className="duel-card duel-code">

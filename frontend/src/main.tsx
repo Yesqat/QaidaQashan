@@ -12,6 +12,8 @@ const Results = lazy(() => import('./Results'))
 const Library = lazy(() => import('./Library'))
 const Duel = lazy(() => import('./Duel'))
 const Classroom = lazy(() => import('./Class'))
+const Privacy = lazy(() => import('./Pages').then(pages => ({default: pages.Privacy})))
+const ResetPassword = lazy(() => import('./Pages').then(pages => ({default: pages.ResetPassword})))
 
 function Loading() {
   return <main className="qq-wait" role="status"><Brand/>Жүктелуде…</main>
@@ -113,12 +115,14 @@ function App() {
   }
   if (!info && busy) return <Loading/>
   const shared = {busy, error, onRetry:()=>resume(page), onStart:start, go}
+  if (page==='privacy') return <Privacy go={go}/>
+  if (page.startsWith('reset/')) return <ResetPassword key={page} token={page.slice(6)} go={go}/>
   if (info && /^(catalog|progress)(\/|$)/.test(page))
     return <Library key={page} page={page} info={info} search={search} setSearch={setSearch} user={user} {...shared}/>
   if (/^duel(\/|$)/.test(page))
-    return <Duel page={page} user={user} onUser={signIn} google={info?.google_client_id} {...shared}/>
+    return <Duel page={page} user={user} onUser={signIn} google={info?.google_client_id} reset={info?.password_reset} {...shared}/>
   if (/^class(\/|$)/.test(page))
-    return <Classroom page={page} user={user} info={info} onUser={signIn} google={info?.google_client_id} {...shared}/>
+    return <Classroom page={page} user={user} info={info} onUser={signIn} google={info?.google_client_id} reset={info?.password_reset} {...shared}/>
   if (page!=='game' || !game) return <Home {...shared} info={info} mode={mode} setMode={setMode}
     user={user} onUser={signIn} onLogout={signOut}
     filters={filters} setFilters={setFilters} current={unfinished || game?.status==='round_result'?game:null}

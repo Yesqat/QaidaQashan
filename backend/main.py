@@ -11,13 +11,13 @@ from typing import Annotated, Literal
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from . import (accounts, catalog, class_report, classes, cleanup, duels, game, progress, ratelimit,
+from . import (accounts, catalog, class_report, classes, cleanup, duels, game, mail, progress, ratelimit,
                sessions, storage)
 
 ROUND_SECONDS = int(os.getenv("ROUND_SECONDS", "120"))
@@ -185,6 +185,21 @@ class GoogleToken(Input):
     role: Role = "player"
 
 
+class ResetRequest(Input):
+    email: str = Field(max_length=320)
+
+
+class NewPassword(Input):
+    token: str = Field(max_length=128)
+    password: str = Field(max_length=256)
+
+
+class Deletion(Input):
+    # The account's password, or a fresh Google ID token for an account that signs in with Google.
+    password: str | None = Field(None, max_length=256)
+    credential: str | None = Field(None, max_length=8192)
+
+
 class Lesson(Input):
     title: str = Field(max_length=200)
     era: str | None = Field(default=None, max_length=200)
@@ -281,11 +296,13 @@ def wait_text(seconds):
     return f"{seconds} секундтан" if seconds < 60 else f"{(seconds + 59) // 60} минуттан"
 
 
-def limit(request, *rules):
-    """Count this request against (bucket, extra key, rule) limits keyed by the client's IP."""
+def limit(request, *rules, shared=()):
+    """Count this request against (bucket, extra key, rule) limits keyed by the client's IP,
+    and against shared (bucket, key, rule) limits that apply from every address."""
     ip = client_ip(request)
+    keyed = [(bucket, ip + ("|" + key if key else ""), rule) for bucket, key, rule in rules]
     try:
-        ratelimit.check([(bucket, ip + ("|" + key if key else ""), rule) for bucket, key, rule in rules], time())
+        ratelimit.check(keyed + list(shared), time())
     except ratelimit.Limited as error:
         raise HTTPException(429, f"Әрекет тым жиі қайталанды. {wait_text(error.retry_after)} кейін қайта көріңіз.",
                             headers={"Retry-After": str(error.retry_after)})
@@ -304,7 +321,7 @@ def info():
         return dict(ready_count=len(events), round_seconds=ROUND_SECONDS,
                     filters=catalog.filter_options(events), daily_key=day,
                     daily_timezone=DAILY_ZONE.key, daily_available=bool(locked) or len(events) >= game.ROUNDS,
-                    google_client_id=GOOGLE_CLIENT_ID or None)
+                    google_client_id=GOOGLE_CLIENT_ID or None, password_reset=reset_enabled())
 
 
 @app.get("/api/catalog")
@@ -337,7 +354,11 @@ def history(request: Request):
 def me(request: Request):
     with storage.transaction() as db:
         user = viewer(request, db, time())
-        return user and dict(id=user["id"], name=user["name"], role=user["role"])
+        if not user:
+            return None
+        stored = db.execute("SELECT password FROM users WHERE id=?", (user["id"],)).fetchone()[0]
+        # A Google-only account confirms its deletion with Google instead of a password.
+        return dict(id=user["id"], name=user["name"], role=user["role"], has_password=bool(stored))
 
 
 def anonymous_profile(request, db):
@@ -407,6 +428,84 @@ def logout(request: Request, response: Response):
     if token:
         with storage.transaction(write=True) as db:
             accounts.close_session(db, token)
+    response.delete_cookie(LOGIN, path="/api")
+    return None
+
+
+def reset_enabled():
+    # The link in the e-mail must point at the public address, never at a Host header from the request.
+    return mail.ENABLED and bool(PUBLIC_URL)
+
+
+def send_reset(email, name, token):
+    text = (f"Сәлеметсіз бе, {name}!\n\n"
+            "QaidaQashan аккаунтыңыздың құпиясөзін өзгерту үшін мына сілтемені ашыңыз:\n"
+            f"{PUBLIC_URL}/#reset/{token}\n\n"
+            f"Сілтеме {accounts.RESET_SECONDS // 60} минут жарамды және бір рет қана жұмыс істейді.\n"
+            "Құпиясөзді өзгертуді сұрамаған болсаңыз, бұл хатты елемеңіз. Құпиясөзіңіз өзгермейді.\n")
+    try:
+        mail.send(email, "QaidaQashan: құпиясөзді қалпына келтіру", text)
+    except Exception as exc:  # The reply was already sent. Log the failure for the operator.
+        print("Құпиясөз хаты жіберілмеді:", type(exc).__name__, exc)
+
+
+@app.post("/api/auth/reset/request")
+def request_reset(request: Request, body: ResetRequest, tasks: BackgroundTasks):
+    if not reset_enabled():
+        raise HTTPException(404, "Құпиясөзді қалпына келтіру бапталмаған.")
+    email = body.email.strip().lower()
+    limit(request, ("reset", "", ratelimit.RESET_IP), shared=[("reset-account", email, ratelimit.RESET_ACCOUNT)])
+    with storage.transaction(write=True) as db:
+        found = accounts.start_reset(db, email, time())
+    # The same reply whether or not the address has an account. The e-mail is sent after it.
+    if found:
+        token, name = found
+        tasks.add_task(send_reset, email, name, token)
+    return None
+
+
+@app.post("/api/auth/reset")
+def reset_password(request: Request, response: Response, body: NewPassword):
+    if not reset_enabled():
+        raise HTTPException(404, "Құпиясөзді қалпына келтіру бапталмаған.")
+    limit(request, ("reset-finish", "", ratelimit.LOGIN_IP))
+    with storage.transaction(write=True) as db:
+        try:
+            accounts.finish_reset(db, body.token, body.password, time())
+        except accounts.AccountError as error:
+            raise HTTPException(400, str(error))
+    # Every session of the account was closed, including one in this browser.
+    response.delete_cookie(LOGIN, path="/api")
+    return None
+
+
+@app.post("/api/account/delete")
+def delete_account(request: Request, response: Response, body: Deletion):
+    now = time()
+    with storage.transaction() as db:
+        user = viewer(request, db, now)
+    if not user:
+        raise HTTPException(401, "Алдымен аккаунтқа кіріңіз.")
+    if user["role"] == "teacher":
+        raise HTTPException(409, "Мұғалім аккаунтын әзірге осы жерден жою мүмкін емес.")
+    limit(request, ("login", "", ratelimit.LOGIN_IP),
+          shared=[("delete-account", str(user["id"]), ratelimit.LOGIN_ACCOUNT)])
+    claims = None
+    if body.credential and GOOGLE_CLIENT_ID:
+        # Verify with Google before taking the database lock.
+        try:
+            claims = accounts.google_claims(body.credential, GOOGLE_CLIENT_ID, now)
+        except accounts.AccountError as error:
+            raise HTTPException(403, str(error))
+    with storage.transaction(write=True) as db:
+        user = viewer(request, db, now)
+        if not user:
+            raise HTTPException(401, "Алдымен аккаунтқа кіріңіз.")
+        try:
+            accounts.confirm(db, user["id"], body.password, claims, now)
+        except accounts.AccountError as error:
+            raise HTTPException(403, str(error))
+        accounts.delete(db, user["id"])
     response.delete_cookie(LOGIN, path="/api")
     return None
 
