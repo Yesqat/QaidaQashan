@@ -7,6 +7,8 @@
 
 Компьютерде ойнау үшін бұл нұсқаулық қажет емес: README-дегі `play.cmd` немесе Linux/macOS пәрмендері бұрынғыдай жұмыс істейді.
 
+Тегін серверге қадам-қадаммен орналастыру: [Oracle Cloud Always Free + DuckDNS](#oracle-cloud-always-free--duckdns).
+
 ## Серверге қойылатын талаптар
 
 | Талап | Ұсынылатын мән |
@@ -164,3 +166,217 @@ docker compose start app
 3. **Бастапқы PNG файлдарын репозиторийден шығару.** Файлдарды бөлек қоймаға қоясыз (мысалы, GitHub Release-тегі архив немесе бұлт қоймасы), ал `assets/source` бос қалады. Тарихтан да толық өшіру үшін `git filter-repo` немесе `git lfs migrate import` керек. Бұл тарихты қайта жазады: `force-push` қажет болады, ашық PR-лар мен барлық клондар ескіреді. Мұны тек көшірме жасағаннан кейін және барлық әзірлеушілермен келісіп барып істеңіз.
 
 `assets/source` өшірілсе, `backend.publish --publish` жаңа суреттерді тексере алмайды. Бұл файлдарды суреттер жарияланатын компьютерде сақтаңыз.
+
+## Oracle Cloud Always Free + DuckDNS
+
+Бұл бөлім сайтты Oracle Cloud-тың тегін (Always Free) серверіне және DuckDNS-тің тегін доменіне орналастыруды қадам-қадаммен сипаттайды. Мысалдағы домен — `qaidaqashan.duckdns.org`. `IP` деген жерге сервердің public IPv4 мекенжайын қойыңыз.
+
+### 1. Oracle аккаунтын ашу
+
+[oracle.com/cloud/free](https://www.oracle.com/cloud/free/) бетінде тіркеліңіз. Карта деректері тексеру үшін сұралады.
+
+**Home Region** таңдауына мұқият болыңыз: оны кейін өзгертуге болмайды, ал Always Free серверлері тек сол аймақта жасалады. Өзіңізге жақын әрі A1 серверлері бар аймақты таңдаңыз.
+
+### 2. Сервер (VM) жасау
+
+Консольде: **Compute → Instances → Create instance**.
+
+| Баптау | Мәні |
+|---|---|
+| Image | Canonical Ubuntu 24.04 |
+| Shape | `VM.Standard.A1.Flex` (Ampere, ARM), 2 OCPU, 12 ГБ жад |
+| Networking | Жаңа немесе бар VCN, public subnet, **Assign a public IPv4 address** қосулы |
+| SSH keys | **Generate a key pair for me** → **Save private key**. Файлды `oracle.key` деп сақтаңыз |
+
+Жасау кезінде **Out of host capacity** қатесі шықса, ол аймақта бос A1 сервері жоқ деген сөз. Не істеуге болады:
+
+- басқа **Availability Domain** (AD-1, AD-2, AD-3) таңдап, қайта көріңіз;
+- 1 OCPU / 6 ГБ сияқты кішірек өлшем таңдаңыз;
+- бірнеше сағаттан немесе келесі күні қайталаңыз.
+
+Соңғы амал — `VM.Standard.E2.1.Micro` (AMD, 1 ГБ RAM). Ойын онда да жұмыс істейді, бірақ бейнені құрастыру баяу болады. Жад 2 ГБ-тан аз болғандықтан, `server-setup.sh` 4 ГБ swap қосады.
+
+Сервер жасалған соң оның бетінен **Public IPv4 address** мәнін жазып алыңыз.
+
+### 3. Oracle желісінде порттарды ашу
+
+**Networking → Virtual Cloud Networks →** VCN-іңіз **→ Security Lists → Default Security List → Add Ingress Rules**. Үш ереже қосыңыз:
+
+| Source CIDR | IP Protocol | Destination Port | Не үшін |
+|---|---|---|---|
+| `0.0.0.0/0` | TCP | `80` | HTTP және Let's Encrypt тексеруі |
+| `0.0.0.0/0` | TCP | `443` | HTTPS |
+| `0.0.0.0/0` | UDP | `443` | HTTP/3 (міндетті емес) |
+
+22-порт (SSH) әдепкі бойынша ашық тұрады. Сервердің ішкі брандмауэрін (iptables) 5-қадамдағы скрипт ашады.
+
+### 4. Windows PowerShell-ден SSH арқылы кіру
+
+Кілтті `.ssh` қалтасына көшіріп, серверге кіріңіз:
+
+```powershell
+New-Item -ItemType Directory -Force $HOME\.ssh
+Move-Item $HOME\Downloads\oracle.key $HOME\.ssh\oracle.key
+ssh -i $HOME\.ssh\oracle.key ubuntu@IP
+```
+
+Алғаш кіргенде `Are you sure you want to continue connecting` сұрағына `yes` деп жауап беріңіз.
+
+`WARNING: UNPROTECTED PRIVATE KEY FILE!` немесе `bad permissions` қатесі шықса, кілтті тек өзіңіз оқитындай етіңіз:
+
+```powershell
+icacls $HOME\.ssh\oracle.key /inheritance:r
+icacls $HOME\.ssh\oracle.key /grant:r "$($env:USERNAME):(R)"
+```
+
+### 5. Репозиторийді көшіру және серверді баптау
+
+Серверде мына пәрмендерді орындаңыз. Олар репозиторийді `assets/source` қалтасынсыз (шамамен 570 МБ) көшіреді, сосын серверді баптайды:
+
+```sh
+sudo mkdir -p /opt/QaidaQashan
+sudo chown ubuntu:ubuntu /opt/QaidaQashan
+git clone --filter=blob:none --no-checkout https://github.com/Yesqat/QaidaQashan.git /opt/QaidaQashan
+cd /opt/QaidaQashan
+git sparse-checkout set --no-cone '/*' '!/assets/source/'
+git checkout main
+sudo scripts/server-setup.sh
+exit
+```
+
+Репозиторий жабық (private) болса, `git clone` GitHub логині мен Personal Access Token-ді сұрайды.
+
+`scripts/server-setup.sh` мыналарды істейді:
+
+- пакеттерді жаңартады және Docker-ді Docker-дің ресми репозиторийінен орнатады;
+- `ubuntu` пайдаланушысын `docker` тобына қосады;
+- iptables-те 80 және 443 порттарын ашады және ережелерді сақтайды;
+- жад 2 ГБ-тан аз болса, swap қосады;
+- `/var/backups/qaidaqashan` қалтасын жасайды.
+
+Скриптті қайта іске қосуға болады: бар баптауларды ол қайталамайды. Соңындағы `exit` маңызды: `docker` тобы күшіне ену үшін SSH-қа қайта кіру керек.
+
+### 6. DuckDNS домені
+
+1. [duckdns.org](https://www.duckdns.org/) сайтына GitHub, Google немесе басқа аккаунтпен кіріңіз.
+2. **sub domain** өрісіне `qaidaqashan` деп жазып, **add domain** басыңыз.
+3. **current ip** өрісіне сервердің IP мекенжайын жазып, **update ip** басыңыз.
+4. Компьютерде тексеріңіз. Жауапта сервердің IP мекенжайы көрінуі керек:
+
+   ```powershell
+   nslookup qaidaqashan.duckdns.org
+   ```
+
+Сервердің public IP мекенжайы сервер жойылмайынша (terminate) өзгермейді. Егер сервер қайта жасалса немесе IP өзгерсе, DuckDNS-те жаңа мекенжайды жазыңыз.
+
+### 7. Баптаулар
+
+Серверге қайта кіріп, `.env` файлын үлгіден жасаңыз:
+
+```sh
+cd /opt/QaidaQashan
+cp deploy.env.example .env
+nano .env
+```
+
+Ең болмағанда екі жолды өзгертіңіз:
+
+```sh
+SITE_ADDRESS=qaidaqashan.duckdns.org
+PUBLIC_URL=https://qaidaqashan.duckdns.org
+```
+
+Қалғаны міндетті емес:
+
+- **Google арқылы кіру:** `GOOGLE_CLIENT_ID` жолын толтырыңыз. Google Cloud-тағы «Authorized JavaScript origins» тізіміне `https://qaidaqashan.duckdns.org` мекенжайын қосыңыз.
+- **Құпиясөзді қалпына келтіру:** `SMTP_*` жолдарын толтырыңыз. Gmail-де `SMTP_PASSWORD` — аккаунттың құпиясөзі емес, App Password.
+
+`.env` файлын Git жүктемейді. Сақтау: `Ctrl+O`, `Enter`, шығу: `Ctrl+X`.
+
+**Telegram батырмасы** керек болса, бейнені құрастырмас бұрын `frontend/.env.local` файлын жасаңыз:
+
+```sh
+echo 'VITE_TELEGRAM_URL=https://t.me/yeskatx' > frontend/.env.local
+```
+
+### 8. Іске қосу
+
+```sh
+docker compose up -d --build
+docker compose logs -f app
+```
+
+Алғашқы құрастыру ұзаққа созылады, себебі frontend жиналып, Python пакеттері орнатылады. A1 серверінде бұл бірнеше минут алады, E2.1.Micro серверінде жарты сағатқа дейін созылуы мүмкін. Логта `Application startup complete` жазуы шыққанда, `Ctrl+C` басыңыз: контейнер жұмысын жалғастырады.
+
+Тексеру:
+
+```sh
+docker compose ps
+curl -I https://qaidaqashan.duckdns.org/api/info
+```
+
+Екі контейнер де `running` (`app` — `healthy`) болуы керек, ал `curl` `HTTP/2 200` қайтаруы керек. Caddy сертификатты алғашқы сұрауда алады, сондықтан бірінші жауап бірнеше секунд кешігуі мүмкін.
+
+Раундтың суреттері алғаш сұралғанда қайта кодталып, `/data/round-cache` қалтасында сақталады. Ойыншылар бірінші раундты күтпеуі үшін барлық көшірмені алдын ала дайындап қоюға болады. Бұл бірнеше минут алады, ал сайт осы уақытта да жұмыс істей береді:
+
+```sh
+docker compose exec -d app python -m backend.round_cache --workers 2
+```
+
+### 9. Браузерде тексеру
+
+1. `https://qaidaqashan.duckdns.org` ашып, бес раундтық толық ойын ойнаңыз.
+2. Мұғалім ретінде тіркеліп, сабақ ашыңыз. Телефонның камерасымен QR-кодты сканерлеп, сабаққа қосылыңыз. Мекенжай `https://qaidaqashan.duckdns.org/...` болуы керек.
+3. Браузердің консолін ашыңыз (`F12` → Console). «Content Security Policy» ескертулері болмауы керек.
+4. Ескерту болмаса, `.env` файлындағы `CONTENT_SECURITY_POLICY=report-only` жолын `enforce` деп өзгертіп, `docker compose up -d` пәрменін қайта орындаңыз.
+
+### 10. Күнделікті сақтық көшірме
+
+`sudo crontab -e` ашып, файлдың соңына мына жолды қосыңыз. Ол күн сайын 03:30-да көшірме жасайды және соңғы 14 көшірмені сақтайды:
+
+```cron
+30 3 * * * cd /opt/QaidaQashan && scripts/backup.sh --compose /var/backups/qaidaqashan 14
+```
+
+Бірден тексеру үшін:
+
+```sh
+sudo scripts/backup.sh --compose /var/backups/qaidaqashan 14
+ls -l /var/backups/qaidaqashan
+```
+
+Көшірмелерді өз компьютеріңізге PowerShell арқылы жүктеп алыңыз:
+
+```powershell
+scp -i $HOME\.ssh\oracle.key "ubuntu@IP:/var/backups/qaidaqashan/game-*.sqlite3" .
+```
+
+Көшірмелерде эл. пошталар мен құпиясөз хэштері бар. Оларды сенімді жерде сақтаңыз.
+
+### 11. Жаңарту
+
+Әрдайым осы ретпен:
+
+```sh
+cd /opt/QaidaQashan
+sudo scripts/backup.sh --compose /var/backups/qaidaqashan 14
+git pull
+docker compose up -d --build
+```
+
+### 12. Ақаулар
+
+**Сайт ашылмайды:**
+
+- Oracle Security List-те 80 және 443 порттары ашық па (3-қадам)?
+- Сервердің iptables ережелері: `sudo iptables -L INPUT -n --line-numbers`. 80 және 443 порттарының `ACCEPT` ережелері `REJECT` ережесінен жоғары тұруы керек. Болмаса, `sudo scripts/server-setup.sh` қайта іске қосыңыз.
+- DNS: `nslookup qaidaqashan.duckdns.org` сервердің IP мекенжайын қайтара ма?
+- Контейнерлер: `docker compose ps`, `docker compose logs app`, `docker compose logs caddy`.
+
+**Let's Encrypt сертификаты алынбайды.** `docker compose logs caddy` ішінен қатені іздеңіз:
+
+- `.env` файлындағы `SITE_ADDRESS` дұрыс па, `docker compose up -d` қайта орындалды ма?
+- Домен сервердің IP мекенжайына бағытталған ба, 80 және 443 порттары интернеттен ашық па? Let's Encrypt сайтты сырттан тексереді.
+- Логта `rateLimited` немесе `too many` жазуы болса, Let's Encrypt шегіне жеттіңіз. Бірнеше сағат күтіп, қайта көріңіз. Caddy өздігінен қайталап отырады.
+
+**Oracle серверді қайтарып алуы мүмкін.** Always Free серверлері ұзақ уақыт бос тұрса (жүктемесі өте төмен болса), Oracle оларды тоқтатуы мүмкін. Бос тұрған серверге қатысты нақты шарттар Oracle құжатының [Always Free Resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) бетінде жазылған. Олар өзгеруі мүмкін, сондықтан сол бетті өзіңіз тексеріп отырыңыз. Аккаунтты Pay As You Go түріне ауыстырсаңыз, Always Free ресурстары тегін қалады, бірақ шектен тыс ресурс ақылы болады. Қандай жағдай болса да, 10-қадамдағы көшірмелерді өз компьютеріңізге жүктеп отырыңыз.

@@ -147,7 +147,7 @@ At startup and then every hour the server deletes expired login sessions and res
 
 ## Deploying to a server
 
-[DEPLOY.md](DEPLOY.md), in Kazakh, describes a public deployment with Docker Compose: the app container and Caddy with automatic HTTPS, long-lived caching of panoramas, security headers, the settings, backups with `scripts/backup.sh`, upgrades and the repository's size. For a quick look at the container on this computer:
+[DEPLOY.md](DEPLOY.md), in Kazakh, describes a public deployment with Docker Compose: the app container and Caddy with automatic HTTPS, long-lived caching of panoramas, security headers, the settings, backups with `scripts/backup.sh`, upgrades and the repository's size. Its [Oracle Cloud Always Free + DuckDNS](DEPLOY.md#oracle-cloud-always-free--duckdns) section walks through a free ARM server with a free DuckDNS domain, prepared by `scripts/server-setup.sh` and configured from [`deploy.env.example`](deploy.env.example). For a quick look at the container on this computer:
 
 ```sh
 docker compose up --build
