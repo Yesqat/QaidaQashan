@@ -3,9 +3,8 @@ import { ArrowLeft } from 'lucide-react'
 import { problem, request } from './api'
 import { Brand } from './Home'
 
-// TODO(operator): before the public launch, write who runs the site and how to reach them,
-// for example "Иесі: … · Эл. пошта: privacy@…". Until then the page says the contacts are not yet published.
-const OPERATOR = ''
+// Who runs the site. Requests to erase an anonymous player's data come to this address.
+const OPERATOR = {name:'Азатұлы Есқат', email:'eskat2006a@gmail.com', telegram:'https://t.me/yeskatx'}
 
 function Layout({go, children, className=''}:{go:(page:string)=>void; children:ReactNode; className?:string}) {
   return <main className={'qq-results duel '+className}>
@@ -70,7 +69,12 @@ export function Privacy({go}:{go:(page:string)=>void}) {
         оны не үшін қолданатыны және қалай өшіруге болатыны жазылған. Жарнама да, аналитика да, бақылау cookie-лері де жоқ.</p>
 
       <h2>Сайт иесі және байланыс</h2>
-      <p>{OPERATOR || 'Иесі: Есқат · Эл. пошта: info@qaidaqashan.kz'}</p>
+      <ul className="privacy-contacts">
+        <li>Иесі: {OPERATOR.name}</li>
+        <li>Эл. пошта: <a href={'mailto:'+OPERATOR.email}>{OPERATOR.email}</a></li>
+        <li>Telegram: <a href={OPERATOR.telegram} target="_blank" rel="noopener">
+          {OPERATOR.telegram.replace('https://t.me/','@')}</a></li>
+      </ul>
 
       <h2>Браузерде сақталатыны</h2>
       <ul>

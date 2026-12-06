@@ -61,7 +61,7 @@ A player or teacher deletes their account under **Кіру** → **Аккаун�
 
 When the server can send e-mail (see `SMTP_*` below), the sign-in form shows **Құпиясөзді ұмыттыңыз ба?**. The link in the e-mail works once, for 30 minutes, and setting a new password signs the account out everywhere. The reply does not reveal whether an address has an account.
 
-The **Құпиялылық саясаты** page, linked from the home page and the sign-up form, lists the cookies and data the site stores and for how long. Before a public launch, write the operator's contacts into `OPERATOR` in `frontend/src/Pages.tsx`.
+The **Құпиялылық саясаты** page, linked from the home page and the sign-up form, lists the cookies and data the site stores and for how long, and the operator's contacts. They are set in `OPERATOR` in `frontend/src/Pages.tsx`; change them there if the site changes hands.
 
 ### Lessons
 
