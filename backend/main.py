@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from . import (accounts, catalog, class_report, classes, cleanup, duels, game, mail, progress, ratelimit,
-               sessions, storage)
+               round_cache, sessions, storage)
 
 ROUND_SECONDS = int(os.getenv("ROUND_SECONDS", "120"))
 if ROUND_SECONDS < 1:
@@ -775,12 +775,20 @@ def advance(request: Request, game_id: str, number: int):
 
 @app.get("/api/game/{game_id}/{number}/panorama/{variant}.webp")
 def round_panorama(request: Request, game_id: str, number: int, variant: str):
-    """A panorama of the caller's active game, so a round's state need not name its asset."""
+    """A panorama of the caller's active game, so a round's state need not name its asset.
+    Desktop and mobile images are round copies whose bytes differ from the catalog's."""
     with storage.transaction() as db:
         _, data = sessions.active(db, profile_key(request, db, time()))
     path = data and data["game_id"] == game_id and game.round_image(data, number, variant)
     if not path:
         raise HTTPException(404, "Көрініс табылмады.")
+    if variant != "preview":
+        try:
+            path = round_cache.copy(path)
+        except Exception as exc:
+            # Never fall back to the published file: its checksum would name the event again.
+            print("Раунд суретінің көшірмесі жасалмады:", path, type(exc).__name__, exc)
+            raise HTTPException(503, "Көрініс әзірге дайын емес. Бетті жаңартып, қайта көріңіз.")
     return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
 
 

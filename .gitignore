@@ -20,6 +20,8 @@ service-account*.json
 *.db
 *.db-*
 *.db3*
+# Round copies of the panoramas, made next to the database (backend/round_cache.py)
+round-cache/
 *.xlsx
 *.xls
 *.xlsm

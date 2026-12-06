@@ -1,4 +1,6 @@
 """Release acceptance test using an isolated database and the production ASGI app."""
+import hashlib
+import os
 import sys
 from collections import Counter
 from pathlib import Path
@@ -6,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from fastapi.testclient import TestClient
 
-from . import catalog, game, sessions, storage
+from . import catalog, game, round_cache, sessions, storage
 from .import_excel import import_workbook
 from .main import COOKIE, app, digest
 from .publish import inputs
@@ -66,6 +68,10 @@ def verify(workbook=None):
 
         assert get("/api/info")["ready_count"] == count
         assert len(get("/api/catalog")) == count
+        # Make the round copies in parallel first. One at a time, 400 encodes take minutes.
+        assert round_cache.prepare(min(8, os.cpu_count() or 1)) == 2*count
+        published = {hashlib.sha256((catalog.ASSETS / s["asset_id"] / (v + ".webp")).read_bytes()).hexdigest()
+                     for s in scenes.values() for v in catalog.VARIANTS.values()}
         seen = set()
         eras = Counter()
         games = (count+4)//5
@@ -75,7 +81,7 @@ def verify(workbook=None):
             fresh_needed = min(5, count-len(seen))
             for j in range(1,6):
                 assert state["status"] == "loading" and state["deadline"] is None
-                assert set(state["asset"]) == set(catalog.PUBLIC_ASSET)
+                assert set(state["asset"]) == set(catalog.PUBLIC_ASSET) - {"preview"}
                 assert not {"visible_clues", "hints", "year_start", "latitude", "title_kk"} & state.keys()
                 # The round names no asset. Read the event on the server, as scoring does.
                 with storage.transaction() as db:
@@ -86,11 +92,14 @@ def verify(workbook=None):
                 drawn.add(key)
                 if key not in seen:
                     eras[catalog.era(event)] += 1
-                    for variant in catalog.VARIANTS:
+                    for variant in ("panorama_desktop", "panorama_mobile"):
                         response = client.get(state["asset"][variant])
                         response.raise_for_status()
                         assert response.headers["content-type"] == "image/webp"
                         assert response.content[:4] == b"RIFF"
+                        # No published image has the same bytes as the round's image.
+                        assert hashlib.sha256(response.content).hexdigest() not in published, key
+                    assert client.get(f"/api/game/{state['game_id']}/{j}/panorama/preview.webp").status_code == 404
                 path = f"/api/game/{state['game_id']}/{j}/"
                 act(path+"ready")
                 guess = dict(point=dict(lat=event["latitude"],lng=event["longitude"]),year=event["year_end"])
@@ -104,7 +113,8 @@ def verify(workbook=None):
             seen.update(drawn)
         assert len(seen) == get("/api/progress")["played_count"] == count
         assert get("/api/progress")["attempts"] == 5*games
-        print("PASS:",games,"games,",count,"unique events,",count*3,"files.",flush=True)
+        print("PASS:",games,"games,",count,"unique events,",count*2,"round images, none matching",
+              len(published),"published files.",flush=True)
         for name in catalog.ERAS:
             print(name, eras[name])
 

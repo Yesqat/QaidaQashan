@@ -6,6 +6,7 @@
 !assets/prompts/
 backend/game.sqlite3*
 backend/*.bak
+backend/round-cache
 **/__pycache__
 frontend/node_modules
 frontend/dist
