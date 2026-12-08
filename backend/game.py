@@ -154,21 +154,26 @@ def round_asset(game):
     """The current panorama, as the player may see it.
 
     Until a round is scored, timed modes get image URLs scoped to this game and round, and an
-    opaque id. Nothing in them maps to the catalog, which shows answers. Practice and scored
-    rounds reveal the event anyway, so they keep the public asset.
+    opaque id. Nothing in them maps to the catalog, which shows answers. There is no preview
+    either: the round's own images are re-encoded copies, but the small preview is not. Practice
+    and scored rounds reveal the event anyway, so they keep the public asset.
     """
     event = current(game)
     if game.get("mode") == "practice" or game["status"] in SCORED:
         return catalog.asset(event)
     base = f"/api/game/{game['game_id']}/{game['round']}/panorama/"
     opaque = hashlib.sha256(f"{game['game_id']}:{game['round']}".encode()).hexdigest()[:16]
-    return dict(asset_id=opaque, **{key: base + variant + ".webp" for key, variant in catalog.VARIANTS.items()},
+    return dict(asset_id=opaque, **{key: base + variant + ".webp" for key, variant in catalog.VARIANTS.items()
+                                    if key != "preview"},
                 initial_yaw=event["initial_yaw"], initial_pitch=event["initial_pitch"])
 
 
 def round_image(game, number, variant):
-    """The file behind a game-scoped panorama URL. Only the current and earlier rounds."""
+    """The published file behind a game-scoped panorama URL. Only the current and earlier rounds,
+    and the preview only once its round is scored. The caller serves round copies of the rest."""
     if variant not in catalog.VARIANTS.values() or not 1 <= number <= game["round"]:
+        return None
+    if variant == "preview" and number == game["round"] and game["status"] not in SCORED:
         return None
     path = catalog.ASSETS / game["events"][number - 1]["asset_id"] / (variant + ".webp")
     return path if path.is_file() else None

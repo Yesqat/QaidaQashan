@@ -2,10 +2,13 @@ import tempfile
 from datetime import datetime
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from backend import catalog, game, main, sessions, storage
 from backend.check_release import names
@@ -85,7 +88,8 @@ class APITest(unittest.TestCase):
             self.assertEqual(set(state), {"asset", "status", "results", "deadline", "draft",
                                           "game_id", "round", "round_seconds", "server_time", "total_score",
                                           "filters", "mode", "round_count", "daily_key"})
-            self.assertEqual(set(state["asset"]), {"asset_id", "preview", "initial_pitch",
+            # An unscored round has no preview: that small image is the catalog's own file.
+            self.assertEqual(set(state["asset"]), {"asset_id", "initial_pitch",
                                                    "initial_yaw", "panorama_mobile", "panorama_desktop"})
             seen.add(state["asset"]["asset_id"])
             self.assertEqual(len(seen), n)
@@ -175,16 +179,23 @@ class APITest(unittest.TestCase):
         event = self.event()
         self.assert_hidden(state, event)
         asset = state["asset"]
-        self.assertEqual(set(asset), set(catalog.PUBLIC_ASSET))
+        self.assertEqual(set(asset), set(catalog.PUBLIC_ASSET) - {"preview"})
         self.assertEqual((asset["initial_yaw"], asset["initial_pitch"]), (event["initial_yaw"], event["initial_pitch"]))
-        for key, variant in catalog.VARIANTS.items():
+        for key, variant in (("panorama_desktop", "desktop"), ("panorama_mobile", "mobile")):
             self.assertEqual(asset[key], f"/api/game/{self.game_id}/1/panorama/{variant}.webp")
             image = self.client.get(asset[key])
             self.assertEqual(image.status_code, 200)
             self.assertEqual(image.headers["content-type"], "image/webp")
             self.assertEqual(image.headers["cache-control"], "private, max-age=86400")
-            self.assertEqual(image.content, (catalog.ASSETS / event["asset_id"] / f"{variant}.webp").read_bytes())
+            # A valid WebP of the same size, but never the published bytes, which the catalog names.
+            source = catalog.ASSETS / event["asset_id"] / f"{variant}.webp"
+            self.assertNotEqual(sha256(image.content).digest(), sha256(source.read_bytes()).digest())
+            with Image.open(BytesIO(image.content)) as copy, Image.open(source) as original:
+                self.assertEqual((copy.format, copy.size), ("WEBP", original.size))
+        preview = f"/api/game/{self.game_id}/1/panorama/preview.webp"
+        self.assertEqual(self.client.get(preview).status_code, 404)
         self.assert_hidden(self.action("ready"), event)
+        self.assertEqual(self.client.get(preview).status_code, 404)
         self.assert_hidden(self.action("draft", {"year": 900, "point": None, "revision": 1}), event)
         # A later round, an unknown variant, another game id and another player get nothing.
         base = f"/api/game/{self.game_id}"
@@ -203,12 +214,17 @@ class APITest(unittest.TestCase):
         self.assertEqual(result["results"][0]["asset"]["asset_id"], event["asset_id"])
         self.assertEqual(result["results"][0]["latitude"], event["latitude"])
         self.assertEqual(self.client.get(asset["panorama_mobile"]).status_code, 200)
+        scored = self.client.get(preview)
+        self.assertEqual(scored.status_code, 200)
+        self.assertEqual(scored.content, (catalog.ASSETS / event["asset_id"] / "preview.webp").read_bytes())
         state = self.action("next")
         self.assert_hidden(state, self.event())
         self.assertEqual(state["asset"]["panorama_desktop"], f"/api/game/{self.game_id}/2/panorama/desktop.webp")
         self.assertNotEqual(state["asset"]["asset_id"], asset["asset_id"])
-        # Earlier rounds stay available for the results page.
+        # Earlier rounds stay available for the results page, and the new round hides its preview.
         self.assertEqual(self.client.get(asset["panorama_desktop"]).status_code, 200)
+        self.assertEqual(self.client.get(preview).status_code, 200)
+        self.assertEqual(self.client.get(f"/api/game/{self.game_id}/2/panorama/preview.webp").status_code, 404)
 
     def test_daily_rounds_hide_the_answer_and_practice_keeps_it(self):
         daily = self.client.post("/api/game", json={"mode": "daily"}).json()

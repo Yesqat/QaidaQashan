@@ -115,7 +115,8 @@ export function PanoramaViewer({ asset, onReady, focus, review=false }: {
       aria-label="Панорама. Көріністі бағыттаушы пернелермен бұрыңыз." className="sphere"/>
     {review && focus && state==='ready' && <div ref={ring} className="clue-ring" aria-hidden="true"/>}
     {state !== 'ready' && <div className="sphere-cover" role="status">
-      <img src={asset.preview} alt=""/>
+      {/* Without a preview, as in an unscored round, the cover keeps its plain background. */}
+      {asset.preview && <img src={asset.preview} alt=""/>}
       {state === 'loading'
         ? <span>Көрініс жүктелуде…</span>
         : <div>Көрініс жүктелмеді. Байланысты және браузердің WebGL қолдауын тексеріңіз.

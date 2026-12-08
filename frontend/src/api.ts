@@ -4,12 +4,13 @@ export type Draft = Guess & {revision: number}
 /**
  * A panorama. During a timed round the id is opaque and the URLs are scoped to the game and round,
  * so the state cannot be matched to the catalog. Scored rounds and practice use the catalog asset.
+ * An unscored timed round has no preview: that small image is the catalog's own file.
  */
 export type Asset = {
   asset_id: string
   panorama_desktop: string
   panorama_mobile: string
-  preview: string
+  preview?: string
   initial_yaw: number
   initial_pitch: number
 }

@@ -61,7 +61,7 @@ A player or teacher deletes their account under **Кіру** → **Аккаун�
 
 When the server can send e-mail (see `SMTP_*` below), the sign-in form shows **Құпиясөзді ұмыттыңыз ба?**. The link in the e-mail works once, for 30 minutes, and setting a new password signs the account out everywhere. The reply does not reveal whether an address has an account.
 
-The **Құпиялылық саясаты** page, linked from the home page and the sign-up form, lists the cookies and data the site stores and for how long. Before a public launch, write the operator's contacts into `OPERATOR` in `frontend/src/Pages.tsx`.
+The **Құпиялылық саясаты** page, linked from the home page and the sign-up form, lists the cookies and data the site stores and for how long, and the operator's contacts. They are set in `OPERATOR` in `frontend/src/Pages.tsx`; change them there if the site changes hands.
 
 ### Lessons
 
@@ -104,7 +104,7 @@ Each round awards up to **2,500 points for location** and **2,500 for time**, fo
 | `Dockerfile`, `docker-compose.yml`, `Caddyfile` | The production image and a Compose setup with Caddy. See [DEPLOY.md](DEPLOY.md). |
 | `scripts/backup.sh` | Consistent SQLite backups with rotation. |
 
-The server saves the content and scoring rules used for each game. The first daily challenge of the day fixes that day's selection and rules. Until a timed round is scored, in classic, daily, two-player and lesson games, its responses name neither the event nor the catalog image: the panorama comes from a game-scoped route, `/api/game/<game>/<round>/panorama/<variant>.webp`. Practice and the study catalog deliberately expose answers.
+The server saves the content and scoring rules used for each game. The first daily challenge of the day fixes that day's selection and rules. Until a timed round is scored, in classic, daily, two-player and lesson games, its responses name neither the event nor the catalog image: the panorama comes from a game-scoped route, `/api/game/<game>/<round>/panorama/<variant>.webp`. That route serves round copies of the desktop and mobile images: re-encoded once with faint random noise, so their bytes match no published file. The copies are made on first use in a `round-cache` folder next to the database (`/data/round-cache` in Docker), which is created automatically. An unscored round has no preview image. `python -m backend.round_cache --workers 2` prepares every copy in advance. Deleting the folder makes new copies with new noise. Practice and the study catalog deliberately expose answers.
 
 ## Configuration
 
@@ -147,7 +147,7 @@ At startup and then every hour the server deletes expired login sessions and res
 
 ## Deploying to a server
 
-[DEPLOY.md](DEPLOY.md), in Kazakh, describes a public deployment with Docker Compose: the app container and Caddy with automatic HTTPS, long-lived caching of panoramas, security headers, the settings, backups with `scripts/backup.sh`, upgrades and the repository's size. For a quick look at the container on this computer:
+[DEPLOY.md](DEPLOY.md), in Kazakh, describes a public deployment with Docker Compose: the app container and Caddy with automatic HTTPS, long-lived caching of panoramas, security headers, the settings, backups with `scripts/backup.sh`, upgrades and the repository's size. Its [Oracle Cloud Always Free + DuckDNS](DEPLOY.md#oracle-cloud-always-free--duckdns) section walks through a free ARM server with a free DuckDNS domain, prepared by `scripts/server-setup.sh` and configured from [`deploy.env.example`](deploy.env.example). For a quick look at the container on this computer:
 
 ```sh
 docker compose up --build
@@ -198,7 +198,7 @@ node tools/check/sphere.mjs a1 b2 c3 d4 e5
 
 Set `APP_URL` to use a different server address or `CHROME_PATH` to use an installed Chromium executable. Screenshots are saved under `qa/`. The last command illustrates how to inspect individual panoramas by asset ID. `account.mjs`, `classroom.mjs` and `lessonpick.mjs` register test accounts. Registration allows 5 accounts per hour from one address, so for repeated runs use a fresh scratch database. `deadline.mjs` needs a server started with `ROUND_SECONDS=5` on port 8001. Every check fails if the page logs a Content-Security-Policy violation. Set `CSP_IGNORE` to a pattern for scripts injected by software on the test computer, such as an antivirus.
 
-The [release report](CHECKS.md) records 52 passing server tests, a 40-game check covering all 200 events, and validation of all 600 WebP images. Desktop and mobile browser checks used Chromium emulation.
+The [release report](CHECKS.md) records 58 passing server tests, a 40-game check covering all 200 events, validation of all 600 WebP images, and a check that no round image matches a published file. Desktop and mobile browser checks used Chromium emulation.
 
 ## Limitations
 
@@ -207,6 +207,6 @@ The [release report](CHECKS.md) records 52 passing server tests, a 40-game check
 - Without an account, progress is tied to an anonymous browser profile through an HttpOnly cookie. Clearing the cookie removes access to that profile. Sign in to keep progress on several devices.
 - The viewer requires WebGL. A lighter image option is available in the help dialog. Physical-phone frame rates and loading times have not been measured.
 - Serve the built frontend and approved image routes through FastAPI, or through Caddy as in [DEPLOY.md](DEPLOY.md). Keep the database and repository root outside the static web directory.
-- The answer of a timed round is withheld from its API responses, but the published images and catalog stay public. A determined player can still match a round's panorama against them.
+- The answer of a timed round is withheld from its API responses, and its images no longer match any published file byte for byte. The published images and the catalog stay public, though. A determined player can still compare a round's panorama with them by eye or with a perceptual hash, which takes far more effort than comparing checksums. A player can also record the copies seen in many finished games on one server, because a copy stays the same until the `round-cache` folder is deleted.
 
 Further documentation in Kazakh covers [event selection and publication](backend/editorial/README.md) and [panorama processing and review](tools/pano/README.md).
