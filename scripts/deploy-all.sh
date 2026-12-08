@@ -39,8 +39,13 @@ sed -i "s|^SITE_ADDRESS=.*|SITE_ADDRESS=$DOMAIN|" .env
 sed -i "s|^PUBLIC_URL=.*|PUBLIC_URL=https://$DOMAIN|" .env
 grep -E '^(SITE_ADDRESS|PUBLIC_URL)=' .env
 
-printf '\n==> [5/5] Docker build + up (бірнеше минут алады)\n'
+printf '\n==> [5/6] Docker build + up (бірнеше минут алады)\n'
 docker compose up -d --build
+
+printf '\n==> [6/6] Күнделікті сақтық көшірме (03:30)\n'
+CRON_LINE="30 3 * * * cd $APP_DIR && scripts/backup.sh --compose /var/backups/qaidaqashan 14"
+( crontab -l 2>/dev/null | grep -vF 'scripts/backup.sh'; echo "$CRON_LINE" ) | crontab -
+echo "Cron орнатылды:"; crontab -l | grep 'backup.sh'
 
 printf '\n================================\n'
 printf 'ОРНАТУ АЯҚТАЛДЫ.\n'
