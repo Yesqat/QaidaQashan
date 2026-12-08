@@ -43,9 +43,14 @@ printf '\n==> [5/6] Docker build + up (бірнеше минут алады)\n'
 docker compose up -d --build
 
 printf '\n==> [6/6] Күнделікті сақтық көшірме (03:30)\n'
-CRON_LINE="30 3 * * * cd $APP_DIR && scripts/backup.sh --compose /var/backups/qaidaqashan 14"
-( crontab -l 2>/dev/null | grep -vF 'scripts/backup.sh'; echo "$CRON_LINE" ) | crontab -
-echo "Cron орнатылды:"; crontab -l | grep 'backup.sh'
+apt-get install -y -q cron
+systemctl enable --now cron || true
+cat > /etc/cron.d/qaidaqashan-backup <<CRON
+# QaidaQashan: daily SQLite backup, keeping the last 14 copies.
+30 3 * * * root cd $APP_DIR && scripts/backup.sh --compose /var/backups/qaidaqashan 14
+CRON
+chmod 0644 /etc/cron.d/qaidaqashan-backup
+echo "Cron орнатылды:"; cat /etc/cron.d/qaidaqashan-backup
 
 printf '\n================================\n'
 printf 'ОРНАТУ АЯҚТАЛДЫ.\n'
