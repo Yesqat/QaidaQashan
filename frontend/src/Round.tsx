@@ -174,32 +174,40 @@ export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=
         <button onClick={()=>update({})}>Қайта сақтау</button></div>}
       <div className="art-label">Көркем реконструкция</div>
       <div className="play-row">
-        <fieldset className={game.choices ? 'answer-dock answer-choices' : 'answer-dock answer-play'} disabled={!playable}>
-          {game.choices ? <>
+        {game.choices ? <>
+          <fieldset className="answer-dock answer-choices" disabled={!playable}>
             <Choices game={game} draft={draft} pick={update}/>
             <button className="qq-primary" onClick={()=>sync('submit')}
               disabled={!draft.point || draft.year===null}>
               {phase==='submitting'?'Жіберілуде…':'Жауап беру'}<ArrowRight/>
             </button>
-          </> : <>
+          </fieldset>
+        </> : <>
+          <fieldset className="answer-dock answer-play" disabled={!playable}>
             <YearPicker text={text} change={(raw,slider)=>{setText(raw); update({year:parseYear(raw)},slider)}}/>
+          </fieldset>
+          {/* Laptop and tablet: the map sits above the submit button, at the right. Phones hide
+              the map and the Qaida? button opens it; the submit button is the same in both. */}
+          <div className="play-side">
+            <div className="play-map-slot">
+              <div className="play-map" data-set={!!draft.point}>
+                <GuessMap point={draft.point} change={point=>update({point})}/>
+                <button type="button" className="play-map-expand" onClick={()=>setMapOpen(true)}
+                  aria-label="Картаны үлкейту"><Maximize2/></button>
+              </div>
+            </div>
             <div className="play-actions">
-              {/* The open-map button is for phones; laptops and tablets keep the map visible. */}
-              <button type="button" className="map-open phone-map" onClick={()=>setMapOpen(true)}>
+              <button type="button" className="map-open phone-map" disabled={!playable}
+                onClick={()=>setMapOpen(true)}>
                 {draft.point ? <><MapPin/>Орынды өзгерту</> : <><Map/>Qaida?</>}
               </button>
               <button className="qq-primary" onClick={()=>sync('submit')}
-                disabled={!draft.point || parseYear(text)===null}>
+                disabled={!playable || !draft.point || parseYear(text)===null}>
                 {phase==='submitting'?'Жіберілуде…':'Жауап беру'}<ArrowRight/>
               </button>
             </div>
-          </>}
-        </fieldset>
-        {!game.choices && <div className="play-map" data-set={!!draft.point}>
-          <GuessMap point={draft.point} change={point=>update({point})}/>
-          <button type="button" className="play-map-expand" onClick={()=>setMapOpen(true)}
-            aria-label="Картаны үлкейту"><Maximize2/></button>
-        </div>}
+          </div>
+        </>}
       </div>
     </div>
     {mapOpen && <MapDialog seconds={practice?null:seconds} point={draft.point} change={point=>update({point})} close={()=>setMapOpen(false)}/>}

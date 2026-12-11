@@ -65,18 +65,25 @@
   padding:16px;margin:0;min-width:0;align-items:center;border:none;
   background:var(--card);border-radius:20px;box-shadow:var(--shade)
 }
-/* Bottom bar: the controls at the left, the always-on map at the right (laptop and tablet). */
-.play-row {display:flex;align-items:flex-end;gap:clamp(12px,1.6vw,22px);pointer-events:none}
+/* Bottom bar (laptop and tablet): the ruler centred on screen, the map column at the right.
+   --mapcol is the map column's width; the ruler gets a matching left margin so it stays centred. */
+.play-row {
+  display:flex;align-items:flex-end;gap:var(--dock-gap);pointer-events:none;
+  --dock-gap:clamp(12px,1.6vw,22px);--mapcol:clamp(240px,25vw,340px)
+}
 .play-row>* {pointer-events:auto}
 .play-row>.answer-dock {flex:1;min-width:0}
 .play-actions {display:flex;gap:10px;align-items:center}
 /* Higher specificity than the shared button rule, which otherwise forces inline-flex. */
 .play-actions .phone-map {display:none}
-/* The year ruler floats over the scene: a transparent dock, not a solid card. */
+/* The year ruler floats over the scene: a transparent dock, not a solid card. It sits centred
+   in the space left of the map column (laptop and tablet). */
 .answer-play {
   background:transparent;box-shadow:none;padding:0;
-  grid-template-columns:minmax(0,1fr) auto;align-items:end
+  display:flex;justify-content:center;align-items:end;
+  margin-left:calc(var(--mapcol) + var(--dock-gap))
 }
+.answer-play .year-ruler {width:min(620px,100%)}
 .answer-play:disabled {opacity:.7}
 .answer-play:disabled .ruler-rail {pointer-events:none}
 .year-ruler {min-width:0;display:flex;flex-direction:column;gap:8px;align-items:stretch}
@@ -110,13 +117,27 @@
   content:"";position:absolute;top:-1px;left:50%;transform:translateX(-50%);
   border:5px solid transparent;border-top-color:#ffcf8a
 }
-/* The always-on map (laptop and tablet). Phones open the same map with the Qaida? button. */
+/* Right column (laptop and tablet): the always-on map on top, the submit button below it.
+   Phones hide this map and open the same one with the Qaida? button. */
+.play-row>.play-side {
+  flex:none;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;
+  width:var(--mapcol);pointer-events:auto
+}
+.play-side .play-actions {display:flex}
+.play-side .play-actions>.qq-primary {flex:1;justify-content:center}
+/* The map slot keeps the column's footprint; the map inside can grow past it on hover. */
+.play-map-slot {position:relative;height:clamp(180px,24vh,250px)}
 .play-map {
-  position:relative;flex:none;width:clamp(240px,25vw,340px);height:clamp(180px,24vh,250px);
-  border-radius:16px;overflow:hidden;box-shadow:var(--shade);isolation:isolate
+  position:absolute;right:0;bottom:0;width:100%;height:100%;z-index:20;
+  border-radius:16px;overflow:hidden;box-shadow:var(--shade);isolation:isolate;
+  transition:width .2s ease,height .2s ease
 }
 .play-map .qq-map {position:absolute;inset:0}
 .play-map .map-switch,.play-map .map-overview {display:none}
+/* Mouse users (laptop): hovering the map enlarges it over the scene, anchored bottom-right. */
+@media (hover:hover) and (pointer:fine) {
+  .play-map:hover {width:clamp(360px,42vw,560px);height:clamp(300px,46vh,440px)}
+}
 .play-map-expand {
   position:absolute;right:8px;top:8px;z-index:500;width:38px;height:38px;min-width:38px;min-height:38px;
   border-radius:10px;background:var(--card);box-shadow:0 2px 10px #182c3433
@@ -264,9 +285,10 @@
 .summary li strong {white-space:nowrap}
 .summary-actions {display:flex;gap:10px;justify-content:center}
 @media(max-width:970px){
-  .play-map {width:clamp(200px,24vw,300px);height:clamp(170px,22vh,230px)}
+  .play-row {--mapcol:clamp(200px,24vw,300px)}
+  .play-map-slot {height:clamp(170px,22vh,230px)}
   .ruler-readout {font-size:22px}
-  .answer-dock :is(.map-open,.qq-primary) {font-size:14px;padding-inline:14px}
+  :is(.answer-dock,.play-actions) :is(.map-open,.qq-primary) {font-size:14px;padding-inline:14px}
   .point-split div {padding:0 12px}
 }
 @media(max-width:760px){
@@ -276,14 +298,16 @@
   .dock-wrap {bottom:max(14px,env(safe-area-inset-bottom))}
   .answer-dock {grid-template-columns:1fr 1fr;gap:9px;padding:11px;border-radius:16px}
   /* Phones: no always-on map; the ruler is full width and the Qaida? button opens the map. */
-  .play-row {flex-direction:column;align-items:stretch;gap:0}
-  .play-map {display:none}
+  .play-row {display:flex;flex-direction:column;align-items:stretch;gap:9px}
+  .play-map-slot,.play-map {display:none}
+  .play-row>.play-side {width:auto;gap:9px}
   .play-actions .phone-map {display:inline-flex}
-  .answer-play {grid-template-columns:1fr;gap:9px;padding:0;background:transparent;box-shadow:none}
-  .answer-play .play-actions {display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .answer-play {margin-left:0}
+  .answer-play .year-ruler {width:100%}
+  .play-side .play-actions {display:grid;grid-template-columns:1fr 1fr;gap:9px}
   .ruler-readout {font-size:21px}
   .ruler-rail {height:50px}
-  .answer-dock :is(.map-open,.qq-primary) {min-height:46px;padding:5px;gap:6px}
+  :is(.answer-dock,.play-actions) :is(.map-open,.qq-primary) {min-height:46px;padding:5px;gap:6px}
   .result-grid {display:flex;flex-direction:column;align-items:stretch;gap:18px}
   .answer-map .qq-map {height:38dvh}
   .qq-results>header {padding:16px 0;gap:14px}
@@ -302,7 +326,7 @@
   .sphere-tools {right:12px}
   .ruler-readout {font-size:19px}
   .year-ruler {gap:6px}
-  .answer-dock :is(.map-open,.qq-primary) {font-size:13px}
+  :is(.answer-dock,.play-actions) :is(.map-open,.qq-primary) {font-size:13px}
   .art-label {font-size:11px}
   .qq-dialog {width:100vw;height:100dvh;border-radius:0}
   .qq-dialog h2 {font-size:17px}
@@ -328,7 +352,7 @@
   .hud-logo,.hud-progress {padding-inline:9px}
   .qq-results {padding-inline:12px}
   .qq-results>header .qq-brand {font-size:15px}
-  .qq-results>header svg.lucide,.answer-dock .map-open svg,.answer-dock .qq-primary svg {display:none}
+  .qq-results>header svg.lucide,:is(.answer-dock,.play-actions) :is(.map-open,.qq-primary) svg {display:none}
   .qq-dialog h2 {font-size:15px}
   .qq-dialog .round-time svg {display:none}
 }
@@ -341,20 +365,22 @@
   .sphere-tools {right:8px;top:42%}
   .dock-wrap {bottom:6px;width:98%;max-width:900px}
   .answer-dock {grid-template-columns:minmax(0,1fr) auto auto;padding:7px;gap:8px}
-  .answer-dock :is(.map-open,.qq-primary) {min-height:44px;font-size:13px}
+  :is(.answer-dock,.play-actions) :is(.map-open,.qq-primary) {min-height:44px;font-size:13px}
   /* Short landscape: keep the ruler, map button and submit in one row; no always-on map. */
-  .play-row {flex-direction:column;align-items:stretch;gap:0}
-  .play-map {display:none}
+  .play-row {display:flex;flex-direction:row;align-items:flex-end;gap:8px}
+  .play-map-slot,.play-map {display:none}
+  .play-row>.play-side {width:auto;flex-direction:row}
   .play-actions .phone-map {display:inline-flex}
-  .answer-play {grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:0;background:transparent;box-shadow:none}
-  .answer-play .play-actions {display:flex;gap:8px}
+  .answer-play {padding:0;background:transparent;box-shadow:none;margin-left:0}
+  .answer-play .year-ruler {width:100%}
+  .play-side .play-actions {display:flex;gap:8px}
   .ruler-readout {font-size:17px}
   .ruler-rail {height:42px}
   .year-ruler {gap:4px}
   .art-label {margin-bottom:4px}
 }
 @media(max-height:520px) and (orientation:landscape) and (max-width:630px){
-  .answer-dock :is(.map-open,.qq-primary) svg {display:none}
+  :is(.answer-dock,.play-actions) :is(.map-open,.qq-primary) svg {display:none}
 }
 
 /* Lesson rounds with four-choice answers */

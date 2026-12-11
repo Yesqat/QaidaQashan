@@ -221,8 +221,9 @@ export function reportScene(game: Game, message: string) {
 export const scoreBand = (score: number, max = 5000) =>
   score >= max * 0.7 ? 'high' : score >= max * 0.35 ? 'mid' : 'low'
 export const formatScore = (n: number) => n.toLocaleString('ru-RU')
-// Guess years use astronomical numbering: 1 б.з.д. is 0, 5000 б.з.д. is -4999.
-export const MIN_YEAR = -4999
+// Guess years use astronomical numbering: 1 б.з.д. is 0. The year ruler starts at 500 CE,
+// since every event is dated 552 CE or later, so a shorter range is easier to scroll.
+export const MIN_YEAR = 500
 export const maxYear = () => new Date().getFullYear()
 export const yearLabel = (year:number) => year <= 0 ? `${1-year} б.з.д.` : String(year)
 
