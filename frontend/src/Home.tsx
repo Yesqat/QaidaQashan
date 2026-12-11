@@ -67,6 +67,7 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
   const nav = <>
     <button onClick={()=>go('catalog')} disabled={!info}><BookOpen/>Каталог</button>
     <button onClick={()=>go('progress')} disabled={!info}><ChartColumn/>Жеке прогресс</button>
+    {user?.admin && <button className="admin-link" onClick={()=>go('admin')}><ShieldCheck/>Админ</button>}
     <button className="account-btn" onClick={()=>setAccount({})}><UserRound/><span className="account-name">{user ? user.name : 'Кіру'}</span></button>
   </>
   return <main className="home">

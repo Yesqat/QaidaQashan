@@ -17,8 +17,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from . import (accounts, catalog, class_report, classes, cleanup, duels, game, mail, progress, ratelimit,
-               round_cache, sessions, storage)
+from . import (accounts, admin, catalog, class_report, classes, cleanup, duels, game, mail, progress,
+               ratelimit, round_cache, sessions, storage)
 
 ROUND_SECONDS = int(os.getenv("ROUND_SECONDS", "120"))
 if ROUND_SECONDS < 1:
@@ -27,6 +27,10 @@ SESSION_SECONDS = 365 * 86400
 DAILY_ZONE = ZoneInfo(os.getenv("DAILY_TIMEZONE", "Asia/Qyzylorda"))
 COOKIE = "qq_session"
 LOGIN = "qq_login"
+# The one account that may open the admin dashboard, by its e-mail address. Set in the server's
+# environment (never in the code), so the address stays out of the public repository. Empty means
+# no admin, and the dashboard stays closed to everyone.
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
 # OAuth client ID of a Google Cloud "Web application". Empty hides the Google button.
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 # The address students open from a lesson QR code, such as https://qaidaqashan.kz.
@@ -251,6 +255,19 @@ def require_teacher(request, db, now):
     return user
 
 
+def is_admin(db, user):
+    """True only for the single account whose e-mail matches ADMIN_EMAIL. There is no other way
+    to become admin, and no endpoint grants it, so exactly one admin can ever exist."""
+    return bool(user and ADMIN_EMAIL and db.execute(
+        "SELECT 1 FROM users WHERE id=? AND lower(email)=?", (user["id"], ADMIN_EMAIL)).fetchone())
+
+
+def require_admin(request, db, now):
+    # A non-admin must not even learn the admin area exists, so this looks like a missing page.
+    if not is_admin(db, viewer(request, db, now)):
+        raise HTTPException(404, "Бет табылмады.")
+
+
 def known_token(db, token):
     """An anonymous token this server issued: it has played, or joined a lesson."""
     profile = token and digest(token)
@@ -358,7 +375,17 @@ def me(request: Request):
             return None
         stored, avatar = db.execute("SELECT password,avatar FROM users WHERE id=?", (user["id"],)).fetchone()
         # A Google-only account confirms its deletion with Google instead of a password.
-        return dict(id=user["id"], name=user["name"], role=user["role"], has_password=bool(stored), avatar=avatar)
+        return dict(id=user["id"], name=user["name"], role=user["role"], has_password=bool(stored),
+                    avatar=avatar, admin=is_admin(db, user))
+
+
+@app.get("/api/admin/overview")
+def admin_overview(request: Request):
+    """Usage counts, recent activity and the grouped scene reports, for the admin account only."""
+    now = time()
+    with storage.transaction() as db:
+        require_admin(request, db, now)
+        return admin.overview(db, now, DAILY_ZONE)
 
 
 def anonymous_profile(request, db):

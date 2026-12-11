@@ -21,7 +21,7 @@ export type Start = (options: Filters & {mode:Mode; room?:string})=>void
 export type Role = 'player' | 'teacher'
 // has_password comes from /api/me. A Google-only account confirms its deletion with Google.
 // avatar is the player's chosen profile avatar id, see avatars.tsx; null when none is set.
-export type User = {id:number; name:string; role:Role; has_password?:boolean; avatar?:string|null}
+export type User = {id:number; name:string; role:Role; has_password?:boolean; avatar?:string|null; admin?:boolean}
 export type Player = {
   name: string
   me: boolean
@@ -226,6 +226,22 @@ export const formatScore = (n: number) => n.toLocaleString('ru-RU')
 export const MIN_YEAR = 500
 export const maxYear = () => new Date().getFullYear()
 export const yearLabel = (year:number) => year <= 0 ? `${1-year} б.з.д.` : String(year)
+
+/** Admin dashboard: usage counts, recent activity and the scene reports players sent. */
+export type AdminStats = {
+  accounts:number; teachers:number; players:number; games:number; rounds:number
+  rounds_today:number; rounds_week:number; classes:number; reports:number; flagged_scenes:number
+}
+export type AdminMessage = {message:string; mode:Mode|null; created:number}
+export type AdminReport = {
+  canonical_event_id:string; asset_id:string|null; title:string; location:string; date:string
+  count:number; last:number; messages:AdminMessage[]
+}
+export type AdminOverview = {
+  stats:AdminStats
+  reports:AdminReport[]
+  activity_by_day:{day:string; count:number}[]
+}
 
 /** One answer of a student in the lesson report. */
 export type ReportAnswer = {

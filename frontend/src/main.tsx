@@ -14,6 +14,7 @@ const Duel = lazy(() => import('./Duel'))
 const Classroom = lazy(() => import('./Class'))
 const Privacy = lazy(() => import('./Pages').then(pages => ({default: pages.Privacy})))
 const ResetPassword = lazy(() => import('./Pages').then(pages => ({default: pages.ResetPassword})))
+const Admin = lazy(() => import('./Admin'))
 
 function Loading() {
   return <main className="qq-wait" role="status"><Brand/>Жүктелуде…</main>
@@ -121,6 +122,7 @@ function App() {
   if (!info && busy) return <Loading/>
   const shared = {busy, error, onRetry:()=>resume(page), onStart:start, go}
   if (page==='privacy') return <Privacy go={go}/>
+  if (page==='admin') return <Admin user={user} go={go}/>
   if (page.startsWith('reset/')) return <ResetPassword key={page} token={page.slice(6)} go={go}/>
   if (info && /^(catalog|progress)(\/|$)/.test(page))
     return <Library key={page} page={page} info={info} search={search} setSearch={setSearch} user={user} {...shared}/>

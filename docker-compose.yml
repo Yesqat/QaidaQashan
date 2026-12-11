@@ -8,6 +8,8 @@ services:
       DATABASE_PATH: /data/game.sqlite3
       PUBLIC_URL: ${PUBLIC_URL:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      # The one account that may open /admin, by its e-mail. Set in .env, never committed. Empty closes the panel.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ROUND_SECONDS: ${ROUND_SECONDS:-120}
       DAILY_TIMEZONE: ${DAILY_TIMEZONE:-Asia/Qyzylorda}
       CONTENT_SECURITY_POLICY: ${CONTENT_SECURITY_POLICY:-report-only}
