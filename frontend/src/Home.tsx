@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowRight, CircleHelp, MapPin, Rotate3D, Trophy, X, RefreshCcw, BookOpen, ChartColumn, SlidersHorizontal, Play, Lock, UserRound, TriangleAlert, GraduationCap, ShieldCheck } from 'lucide-react'
-import { dateLabel, lightMode, maxYear, modeName, type Facets, type Filters, type Game, type Info, type Mode, type Start, type User } from './api'
+import { dateLabel, lightMode, maxYear, MIN_YEAR, modeName, yearLabel, type Facets, type Filters, type Game, type Info, type Mode, type Start, type User } from './api'
 import { AccountDialog } from './Account'
 import { Notice, noticeSeen } from './Notice'
 
@@ -125,8 +125,8 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
       </div>}
     </section>
     <nav className="mobile-nav">{nav}</nav>
-    <div className="time-rule" aria-label={`Ойын жылдары б.з.д. 5000 жыл мен ${maxYear()} жыл аралығында`}>
-      <span>5000 б.з.д.</span><i aria-hidden="true"/><span>{maxYear()}</span>
+    <div className="time-rule" aria-label={`Ойын жылдары ${yearLabel(MIN_YEAR)} жыл мен ${maxYear()} жыл аралығында`}>
+      <span>{yearLabel(MIN_YEAR)}</span><i aria-hidden="true"/><span>{maxYear()}</span>
     </div>
     <a className="home-privacy" href="#privacy" onClick={e=>{e.preventDefault(); go('privacy')}}>Құпиялылық саясаты</a>
     <dialog ref={help} className="instructions" aria-labelledby="help-title"

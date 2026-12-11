@@ -1,6 +1,6 @@
 # QaidaQashan
 
-QaidaQashan is a Kazakh-language browser game about the history of Kazakhstan. Explore a 360° scene, mark a location on the map, and choose a year from **5000 BC to the current year**. Select **б.з.д.** next to the year field for years before the Common Era. After you submit, compare your guess with the historical record and revisit the details that help identify the place, period, and event.
+QaidaQashan is a Kazakh-language browser game about the history of Kazakhstan. Explore a 360° scene, mark a location on the map, and choose a year from **500 CE to the current year** on a sliding ruler. After you submit, compare your guess with the historical record and revisit the details that help identify the place, period, and event.
 
 The collection includes **200 distinct events**, each with a reviewed panorama and five visual clues. You can play without an account, an API key, or the original Excel workbook. All images are generated in advance.
 
