@@ -19,6 +19,12 @@ const DEFAULT = 1000         // where the ruler sits before the player chooses
 const MINOR = 10             // a small tick every ten years
 const MID = 50               // a taller tick every fifty years
 const MAJOR = 100            // a labelled tick every hundred years
+// A flick lets the ruler coast and slow down like a tape measure, so crossing many
+// years is quick while a slow drag still lands on an exact year.
+const FRICTION = 0.004       // how fast the glide slows (per millisecond)
+const FLICK_MIN = 0.02       // years/ms; a gentler release just settles, no coasting
+const STOP_VEL = 0.012       // years/ms; the glide ends once it slows below this
+const MAX_VEL = 0.6          // years/ms; cap so one jump can never fling it far
 
 function clamp(year:number) {
   return Math.max(MIN, Math.min(maxYear(), Math.round(year)))
@@ -42,7 +48,8 @@ const TICKS = ticks()
 export function YearPicker({text, change}: {text:string; change:(text:string, slider?:boolean)=>void}) {
   const value = parseYear(text)
   const shown = value ?? DEFAULT
-  const drag = useRef<{x:number; year:number; moved:boolean} | null>(null)
+  const drag = useRef<{x:number; year:number; moved:boolean; vel:number; lastX:number; lastT:number} | null>(null)
+  const spin = useRef<number | undefined>(undefined)
   const strip = useRef<HTMLDivElement>(null)
   const rail = useRef<HTMLDivElement>(null)
   const [width,setWidth] = useState(0)
@@ -58,28 +65,62 @@ export function YearPicker({text, change}: {text:string; change:(text:string, sl
   useEffect(()=>{
     if (strip.current) strip.current.style.transform = `translateX(${width / 2 - (shown - MIN) * PX}px)`
   },[shown, width])
+  // Stop any coasting when the ruler goes away (e.g. the round ends).
+  useEffect(()=>()=>{ if (spin.current) cancelAnimationFrame(spin.current) },[])
 
   function set(year:number, sliding:boolean) {
     change(yearText(clamp(year)), sliding)
   }
+  function stopSpin() {
+    if (spin.current) { cancelAnimationFrame(spin.current); spin.current = undefined }
+  }
+  // After a flick, keep moving by the release velocity and slow down smoothly.
+  function glide(year:number, velocity:number) {
+    let pos = year
+    let vel = Math.max(-MAX_VEL, Math.min(MAX_VEL, velocity))
+    let last = performance.now()
+    const tick = (now:number) => {
+      const dt = Math.min(now - last, 40); last = now
+      pos += vel * dt
+      vel *= Math.exp(-FRICTION * dt)
+      const edge = pos <= MIN || pos >= maxYear()
+      if (edge || Math.abs(vel) < STOP_VEL) { set(pos, false); spin.current = undefined; return }
+      set(pos, true)
+      spin.current = requestAnimationFrame(tick)
+    }
+    spin.current = requestAnimationFrame(tick)
+  }
   function onPointerDown(e:ReactPointerEvent) {
+    stopSpin()
     rail.current?.setPointerCapture(e.pointerId)
-    drag.current = {x:e.clientX, year:shown, moved:false}
+    drag.current = {x:e.clientX, year:shown, moved:false, vel:0, lastX:e.clientX, lastT:performance.now()}
   }
   function onPointerMove(e:ReactPointerEvent) {
     if (!drag.current) return
     const dx = e.clientX - drag.current.x
     if (Math.abs(dx) > 2) drag.current.moved = true
+    // Track the recent speed (years per ms, smoothed) so a flick can coast on release.
+    const now = performance.now()
+    const dt = now - drag.current.lastT
+    if (dt > 0) {
+      const inst = -(e.clientX - drag.current.lastX) / PX / dt
+      drag.current.vel = drag.current.vel * 0.6 + inst * 0.4
+      drag.current.lastX = e.clientX
+      drag.current.lastT = now
+    }
     set(drag.current.year - dx / PX, true)
   }
   function onPointerUp(e:ReactPointerEvent) {
     if (!drag.current) return
     rail.current?.releasePointerCapture(e.pointerId)
-    // Commit the final year (a real move, or a tap that selects the centre).
-    set(parseYear(text) ?? DEFAULT, false)
+    const {vel, moved} = drag.current
     drag.current = null
+    // A quick flick keeps gliding; a slow release or a tap settles at once.
+    if (moved && Math.abs(vel) >= FLICK_MIN) glide(parseYear(text) ?? DEFAULT, vel)
+    else set(parseYear(text) ?? DEFAULT, false)
   }
   function onKeyDown(e:ReactKeyboardEvent) {
+    stopSpin()
     const step = e.key==='PageUp'||e.key==='PageDown' ? 10 : e.shiftKey ? 10 : 1
     if (e.key==='ArrowLeft'||e.key==='ArrowDown'||e.key==='PageDown') { e.preventDefault(); set(shown - step, false) }
     else if (e.key==='ArrowRight'||e.key==='ArrowUp'||e.key==='PageUp') { e.preventDefault(); set(shown + step, false) }
@@ -89,6 +130,7 @@ export function YearPicker({text, change}: {text:string; change:(text:string, sl
   function onWheel(e:ReactWheelEvent) {
     const d = e.deltaY || e.deltaX
     if (!d) return
+    stopSpin()
     set(shown + Math.sign(d) * (e.shiftKey ? 10 : 1), false)
   }
 
