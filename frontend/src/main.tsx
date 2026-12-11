@@ -49,6 +49,11 @@ function App() {
     setError('')
     window.scrollTo(0,0)
   }
+  // Quietly re-fetch the active game without a loading flash or scroll: a player waiting on a
+  // two-player or lesson result screen polls this until everyone advances to the next round.
+  async function poll() {
+    try { const next = await request<Game|null>('game'); if (next) setGame(next) } catch {}
+  }
   async function run(fn:()=>Promise<Game|null>, target?:string) {
     setBusy(true)
     setError('')
@@ -129,7 +134,7 @@ function App() {
     resume={()=>resume('game')}/>
   if (game.status === 'round_result' || game.status === 'game_summary')
     return <Results key={game.game_id + game.round + game.status} game={game} {...shared}
-      user={user} onHome={home} onNext={()=>run(()=>action(game,'next'))}/>
+      user={user} onHome={home} onNext={()=>run(()=>action(game,'next'))} onPoll={poll}/>
   return <Round key={game.game_id + '/' + game.round} game={game} show={show} home={home}/>
 }
 

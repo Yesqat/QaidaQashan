@@ -11,6 +11,10 @@ from .storage import encode
 
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 WAIT_SECONDS = 3600
+# A round is cleared for advancement once both players answered it and both asked to move on.
+# A player who left cannot hold it back for longer than one round plus this many seconds
+# after the first answer, so the other player is never stuck waiting.
+SYNC_GRACE = 30
 
 
 class RoomError(Exception):
@@ -100,3 +104,46 @@ def view(db, user, room, now):
               "finished" if all(p["finished"] for p in players) else "playing")
     return dict(code=room["code"], status=status, round_count=game.ROUNDS, players=players,
                 expires=room["created"] + WAIT_SECONDS if waiting else None, server_time=now)
+
+
+def cleared(db, room, now):
+    """How many rounds both players have left behind — both answered and both asked to advance
+    (or timed out) — or the round went overdue. Mirrors classes.reveal, and gates advancement so
+    neither player starts the next round alone. Returns (cleared, answered_per_round, started)."""
+    snapshot = room["snapshot"]
+    rounds = len(snapshot["events"]) if snapshot else 0
+    datas = []
+    for uid in (room["host"], room["guest"]):
+        if uid is None:
+            continue
+        profile = db.execute("SELECT profile FROM users WHERE id=?", (uid,)).fetchone()[0]
+        row = db.execute("SELECT token_hash,data FROM games WHERE profile=? AND daily_key=?",
+                         (profile, run_key(room["code"]))).fetchone()
+        if not row:
+            datas.append(None)
+            continue
+        key, data = row[0], json.loads(row[1])
+        # Settle an expired deadline, as the owner's own refresh would, so a timed-out round counts.
+        sessions.advance(db, profile, key, data, now)
+        datas.append(data)
+    started = [d for d in datas if d is not None]
+    answered = [sum(len(d["results"]) >= n for d in started) for n in range(1, rounds + 1)]
+    first = dict(db.execute("""SELECT a.round, MIN(a.played_at) FROM attempts a
+                               JOIN games g ON g.token_hash=a.game_key
+                               WHERE g.daily_key=? GROUP BY a.round""", (run_key(room["code"]),)))
+    wait = snapshot["round_seconds"] + SYNC_GRACE
+
+    def ready(d, n):
+        """This player no longer holds round n: answered it and either moved on, asked to, or timed out."""
+        if len(d["results"]) < n:
+            return False
+        return d["round"] > n or d.get("await", 0) >= n or bool(d["results"][n - 1].get("timed_out"))
+
+    done = 0
+    for n in range(1, rounds + 1):
+        both = len(datas) == 2 and all(d is not None and ready(d, n) for d in datas)
+        overdue = first.get(n) is not None and now - first[n] >= wait
+        if not (both or overdue):
+            break
+        done = n
+    return done, answered, len(started)

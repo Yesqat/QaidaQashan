@@ -238,6 +238,13 @@
 .point-split strong {font-size:18px}
 .point-split small {font-size:14px;color:var(--muted)}
 .result-action .qq-primary {width:100%;margin-top:16px}
+.sync-wait {
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;
+  padding:15px 18px;border-radius:14px;background:#f1ece0;border:1px solid var(--trim);
+  color:#5d4a28;font-weight:700;text-align:center;line-height:1.35
+}
+.sync-wait svg {flex:none;color:var(--gold);animation:class-turn 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce) {.sync-wait svg {animation:none}}
 .summary {max-width:800px;margin:auto}
 .summary h1 {text-align:center}
 .summary-total {

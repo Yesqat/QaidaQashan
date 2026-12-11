@@ -739,6 +739,21 @@ def create(request: Request, response: Response, options: Start | None = None):
     return game.public_state(data, now)
 
 
+def room_progress(db, data, kind, now):
+    """(cleared_rounds, answered_per_round, started) for the player's duel or lesson.
+
+    A round is cleared once everyone has answered it (and, in a duel, both asked to move on), or it
+    went overdue. Reuses the same rules that reveal each room's shared rating, so advancing in step
+    and the rating opening stay in sync."""
+    if kind == "duel":
+        room = duels.load(db, data["duel"])
+        return duels.cleared(db, room, now) if room else (0, [], 0)
+    room = classes.load(db, data["class"])
+    if not room:
+        return (0, [], 0)
+    return classes.reveal(db, room, classes.board(db, room, now), now)
+
+
 def act(request, action, game_id=None, number=None, payload=None):
     with storage.transaction(write=True) as db:
         now = time()
@@ -757,11 +772,40 @@ def act(request, action, game_id=None, number=None, payload=None):
             raise HTTPException(404, "Ойын табылмады.")
         if number is not None and number != data["round"]:
             raise HTTPException(409, "Раунд өзгерді. Бетті жаңартыңыз.")
-        try:
-            sessions.advance(db, profile, key, data, now, action, payload)
-        except game.InvalidTransition:
-            raise HTTPException(409, "Бұл әрекет қазір қолжетімсіз. Бетті жаңартыңыз.")
-        return game.public_state(data, now)
+        kind = "duel" if data.get("duel") else "class" if data.get("class") else None
+        # Two-player and lesson rounds advance together. A player who answered waits on the result
+        # screen; pressing "next" marks them ready. The round advances for them once everyone has
+        # answered (and, in a duel, both are ready), or once it goes overdue so no one stays stuck.
+        # The last round opens the summary with no wait.
+        gated = (kind and action in ("next", "resume") and data["status"] == "round_result"
+                 and data["round"] < len(data["events"]))
+        progress_state = None
+        if gated:
+            n = data["round"]
+            if action == "next" and data.get("await") != n:
+                data["await"] = n
+                db.execute("UPDATE games SET data=? WHERE token_hash=?", (storage.encode(data), key))
+            if data.get("await") == n:
+                progress_state = room_progress(db, data, kind, now)
+                if progress_state[0] >= n:
+                    data.pop("await", None)
+                    sessions.advance(db, profile, key, data, now, "next")
+                    progress_state = None  # advanced to the next round; nothing to wait on
+        else:
+            try:
+                sessions.advance(db, profile, key, data, now, action, payload)
+            except game.InvalidTransition:
+                raise HTTPException(409, "Бұл әрекет қазір қолжетімсіз. Бетті жаңартыңыз.")
+        state = game.public_state(data, now)
+        if kind and data["status"] == "round_result":
+            if progress_state is None:
+                progress_state = room_progress(db, data, kind, now)
+            _, answered, total = progress_state
+            n = data["round"]
+            state["sync"] = dict(waiting=data.get("await") == n and n < len(data["events"]),
+                                 answered=answered[n - 1] if 0 < n <= len(answered) else 0,
+                                 total=total, round=n)
+        return state
 
 
 @app.get("/api/game")

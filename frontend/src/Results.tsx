@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { ArrowRight, Award, CalendarDays, ExternalLink, Flag, MapPin, RotateCcw, Send, Star, Swords, Users, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, Award, CalendarDays, ExternalLink, Flag, Hourglass, MapPin, RotateCcw, Send, Star, Swords, Users, X } from 'lucide-react'
 import { dateLabel, formatScore as fmt, reportScene, scoreBand, yearLabel, type Facts, type Game, type Result, type Start, type User } from './api'
 import { Brand } from './Home'
 import { GuessMap } from './GuessMap'
@@ -7,7 +7,7 @@ import { Clues } from './Clues'
 import { DuelLive } from './Duel'
 import { ClassLive } from './Class'
 
-type Props = {game:Game; busy:boolean; error:string; onRetry:()=>void; onNext:()=>void; onStart:Start; onHome:()=>void; go:(page:string)=>void; user:User|null}
+type Props = {game:Game; busy:boolean; error:string; onRetry:()=>void; onNext:()=>void; onPoll?:()=>void; onStart:Start; onHome:()=>void; go:(page:string)=>void; user:User|null}
 
 // Report a wrong 360° scene for this round. Shown to everyone except lesson students without an account.
 function ReportScene({game}:{game:Game}) {
@@ -113,10 +113,18 @@ export function EventDetail({facts,busy,onStart}:{facts:Facts;busy:boolean;onSta
   </>
 }
 
-function RoundResult({game,busy,onNext,user}:Props) {
+function RoundResult({game,busy,onNext,onPoll,user}:Props) {
   const r = game.results.at(-1)!
   // Lesson students who joined without an account do not see the report button.
   const canReport = !(game.class && !user)
+  // Two-player and lesson rounds advance together: once this player presses "next" they wait on the
+  // result screen until everyone is ready, polling so they move on the moment the round clears.
+  const waiting = !!game.sync?.waiting
+  useEffect(()=>{
+    if (!waiting || !onPoll) return
+    const timer = setInterval(onPoll, 3000)
+    return ()=>clearInterval(timer)
+  },[waiting, game.round, onPoll])
   return <><div className="result-grid">
     <Story result={r} kicker={r.timed_out?'Уақыт аяқталды':'Раунд нәтижесі'}/>
     <AnswerMap result={r}/>
@@ -124,9 +132,13 @@ function RoundResult({game,busy,onNext,user}:Props) {
       <Score result={r}/>
       {game.duel && <DuelLive code={game.duel}/>}
       {game.class && <ClassLive code={game.class} round={game.round}/>}
-      <button disabled={busy} className="qq-primary" onClick={onNext}>
-        {game.round===game.round_count?'Қорытындыны көру':'Келесі раунд'}<ArrowRight/>
-      </button>
+      {waiting
+        ? <div className="sync-wait" role="status" aria-live="polite">
+            <Hourglass/>{game.duel?'Қарсыласыңыз дайын болғанша күтудеміз…':'Басқа оқушылар дайын болғанша күтудеміз…'}
+          </div>
+        : <button disabled={busy} className="qq-primary" onClick={onNext}>
+            {game.round===game.round_count?'Қорытындыны көру':'Келесі раунд'}<ArrowRight/>
+          </button>}
       {canReport && <ReportScene game={game}/>}
     </div>
   </div><Clues facts={r} asset={r.asset??game.asset}/></>

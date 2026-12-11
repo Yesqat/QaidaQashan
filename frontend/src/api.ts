@@ -160,6 +160,8 @@ export type Game = {
   draft: Draft
   results: Result[]
   total_score: number
+  // Two-player and lesson games advance in step. Present on a room game's result screen.
+  sync?: {waiting: boolean; answered: number; total: number; round: number}
 }
 export type Info = {
   ready_count: number
