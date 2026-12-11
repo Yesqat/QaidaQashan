@@ -158,6 +158,11 @@ class ClassesTest(unittest.TestCase):
         self.post(dias, f"/api/game/{second['game_id']}/1/next")
         second = self.post(dias, "/api/game", dict(mode="class", room=code))
 
+        # Everyone has answered round 1, so Aru, who was waiting, moves on to round 2 as well.
+        self.assertTrue(first["sync"]["waiting"])
+        first = self.get(aru, "/api/game")
+        self.assertEqual((first["status"], first["round"]), ("loading", 2))
+
         # A late student joins while the lesson is running. The teacher removes a third one.
         self.post(late, f"/api/class/{code}/join", dict(name="Кеш келген"))
         extra = self.other()
@@ -166,9 +171,19 @@ class ClassesTest(unittest.TestCase):
         self.assertEqual(len(board["players"]), 3)
         self.post(extra, "/api/game", dict(mode="class", room=code), status=410)
 
-        for _ in range(4):
-            first = self.play_round(aru, first)
+        # Round 2: both answer, then both move on together.
+        first = self.play_round(aru, first)
         second = self.play_round(dias, second, exact=False)
+        first = self.get(aru, "/api/game")
+        self.assertEqual(first["round"], 3)
+
+        # Dias leaves for good after round 2; Aru finishes the last rounds through the timeout escape.
+        for _ in range(2):
+            first = self.play_round(aru, first)
+            self.assertTrue(first["sync"]["waiting"])
+            self.clock.return_value += 60 + classes.REVEAL_GRACE
+            first = self.get(aru, "/api/game")
+        first = self.play_round(aru, first)
         self.assertEqual(first["status"], "game_summary")
         board = self.post(teacher, f"/api/classes/{code}/finish")
         self.assertEqual(board["status"], "finished")
@@ -333,6 +348,10 @@ class ClassesTest(unittest.TestCase):
         state = self.get(dias, f"/api/class/{code}")
         self.assertEqual((state["revealed"], state["answered"][:2]), (1, [2, 0]))
 
+        # Everyone answered round 1, so Aru, who was waiting, now moves on to round 2.
+        self.assertTrue(first["sync"]["waiting"])
+        first = self.get(aru, "/api/game")
+        self.assertEqual((first["status"], first["round"]), ("loading", 2))
         # Dias stops after round 1. Round 2 opens a round and the grace period after Aru's answer.
         first = self.play_round(aru, first)
         self.assertEqual(self.get(teacher, f"/api/class/{code}")["revealed"], 1)

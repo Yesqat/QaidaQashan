@@ -161,22 +161,32 @@ class AccountsTest(unittest.TestCase):
         self.assertNotIn("hints", first)
 
         first = self.play_round(host, "host", first)
+        # The host answered round 1 and now waits on the result until the guest has answered too.
+        self.assertTrue(first["sync"]["waiting"])
         view = host.get(f"/api/duel/{code}").json()
         self.assertEqual([p["scores"] for p in view["players"]], [[5000], []])
         self.assertNotIn("guess", str(view))
 
-        # The guest leaves during round 1. Their deadline is settled by the host's view.
+        # The guest lets round 1 time out. Their deadline is settled by the host's view.
         self.post(guest, f"/api/game/{second['game_id']}/1/ready")
         self.clock.return_value += 121
         view = host.get(f"/api/duel/{code}").json()
         self.assertEqual(view["players"][1]["scores"], [0])
         resumed = self.post(guest, "/api/game", dict(mode="duel", room=code))
         self.assertEqual((resumed["game_id"], resumed["status"]), (second["game_id"], "round_result"))
+        # Both answered round 1 and both move on, so each advances to round 2 in step.
         second = self.post(guest, f"/api/game/{second['game_id']}/1/next")
+        self.assertEqual((second["status"], second["round"]), ("loading", 2))
+        first = host.get("/api/game").json()
+        self.assertEqual((first["status"], first["round"]), ("loading", 2))
 
-        for _ in range(4):
+        # Rounds 2-5 are played in step: neither starts the next round before both have answered.
+        for number in range(2, 6):
             first = self.play_round(host, "host", first)
             second = self.play_round(guest, "guest", second, exact=False)
+            if number < 5:
+                first = host.get("/api/game").json()
+                second = guest.get("/api/game").json()
         self.assertEqual(first["status"], "game_summary")
         view = guest.get(f"/api/duel/{code}").json()
         self.assertEqual(view["status"], "finished")
