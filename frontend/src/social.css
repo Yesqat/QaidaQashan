@@ -31,6 +31,7 @@
   padding:18px;border:1px solid #ded6c9;border-radius:16px;background:#fffcf5
 }
 .account-card>svg {width:44px;height:44px;padding:10px;border-radius:50%;background:#f5e8cd;color:#916629}
+.account-card>svg.account-face {padding:0;background:none;box-shadow:0 2px 8px #0e191b22}
 .account-card strong {display:block;font-size:18px;overflow-wrap:anywhere}
 .account-card small {display:block;color:#56635f;font-size:13px;line-height:1.45;margin-top:2px}
 .account-card .auth-logout {grid-column:1/-1;width:auto;margin-top:12px;border-radius:10px;gap:8px;background:#ede8db}
@@ -43,6 +44,24 @@
   background:none;color:#8a3a22;font-size:13px}
 .account-card .account-delete-open:hover {background:#fbeee4}
 .account-delete-open svg {width:16px;height:16px}
+/* Profile avatar picker on the account card. */
+.account-avatar {grid-column:1/-1;margin-top:10px}
+.account-avatar>.auth-link {justify-self:start;width:auto;min-height:32px;padding:0;background:none;color:#775523;font-size:14px;text-decoration:underline}
+.account-avatar>.auth-link:hover {color:#142f32}
+.account-avatar-pick {margin-top:10px;display:grid;gap:12px}
+.account-avatar-groups {display:grid;gap:14px}
+.account-avatars {border:0;margin:0;padding:0;min-width:0}
+.account-avatars legend {font-weight:700;font-size:12px;color:#775721;letter-spacing:.07em;text-transform:uppercase;margin-bottom:8px}
+.account-avatars>div {display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
+.account-avatars button {
+  border:1.5px solid #ded6c9;border-radius:12px;background:#fff;padding:6px 4px;cursor:pointer;min-height:0;
+  display:flex;flex-direction:column;align-items:center;gap:4px
+}
+.account-avatars button svg {display:block;width:100%;max-width:54px;height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 2px 7px #0e191b1f}
+.account-avatars button span {font-size:10px;line-height:1.15;color:#56635f;text-align:center;overflow-wrap:anywhere}
+.account-avatars button:hover:not(:disabled) {background:#f4ead6}
+.account-avatars button[aria-checked=true] {border-color:#142f32;background:#fffaf0;box-shadow:0 0 0 3px #e3c48d}
+.account-avatars:disabled button {opacity:.6;cursor:default}
 .account-delete {grid-column:1/-1;display:grid;gap:12px;margin-top:14px;padding:14px;border-radius:12px;background:#fbeee4}
 .account-delete h3 {margin:0;font-size:16px;color:#7e3019}
 .account-delete p {margin:0;font-size:13.5px;line-height:1.5;color:#3d2a20}

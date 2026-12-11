@@ -20,7 +20,8 @@ export type Filters = Partial<Facets> & {canonical_event_id?:string}
 export type Start = (options: Filters & {mode:Mode; room?:string})=>void
 export type Role = 'player' | 'teacher'
 // has_password comes from /api/me. A Google-only account confirms its deletion with Google.
-export type User = {id:number; name:string; role:Role; has_password?:boolean}
+// avatar is the player's chosen profile avatar id, see avatars.tsx; null when none is set.
+export type User = {id:number; name:string; role:Role; has_password?:boolean; avatar?:string|null}
 export type Player = {
   name: string
   me: boolean
@@ -210,6 +211,13 @@ export const problem = (error:unknown, fallback:string) =>
 export function action(game: Game, kind: 'ready' | 'draft' | 'submit' | 'next', payload: object = {}) {
   return request<Game>(['game', game.game_id, game.round, kind].join('/'), payload)
 }
+// Report a wrong 360° scene for the current round. The server names the event by the round number.
+export function reportScene(game: Game, message: string) {
+  return request<null>(['game', game.game_id, game.round, 'report'].join('/'), {message})
+}
+// Round scores run 0–5000. Colour the result by band so players see at a glance how they did.
+export const scoreBand = (score: number, max = 5000) =>
+  score >= max * 0.7 ? 'high' : score >= max * 0.35 ? 'mid' : 'low'
 export const formatScore = (n: number) => n.toLocaleString('ru-RU')
 // Guess years use astronomical numbering: 1 б.з.д. is 0, 5000 б.з.д. is -4999.
 export const MIN_YEAR = -4999

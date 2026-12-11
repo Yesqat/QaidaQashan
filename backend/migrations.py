@@ -96,8 +96,24 @@ def password_resets(db):
     db.execute("CREATE INDEX password_reset_user ON password_resets(user)")
 
 
+def player_avatars(db):
+    # Registered players may choose a profile avatar. Unlike lesson students, two accounts
+    # may share one, so there is no uniqueness index. Students still keep theirs on class_players.
+    db.execute("ALTER TABLE users ADD COLUMN avatar TEXT")
+
+
+def event_reports(db):
+    # Players report a wrong 360° scene for a round. Kept for the operator to review by hand;
+    # these rows are never purged automatically.
+    db.execute("""CREATE TABLE event_reports (
+        id INTEGER PRIMARY KEY, canonical_event_id TEXT NOT NULL, asset_id TEXT,
+        profile TEXT NOT NULL, mode TEXT, message TEXT NOT NULL, created REAL NOT NULL
+    )""")
+    db.execute("CREATE INDEX event_report_event ON event_reports(canonical_event_id, created)")
+
+
 MIGRATIONS = [profiles, accounts, sign_in_methods, classrooms, class_removals, class_avatars, rate_limits,
-              password_resets]
+              password_resets, player_avatars, event_reports]
 
 
 def migrate(db):

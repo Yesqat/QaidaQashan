@@ -1,12 +1,52 @@
-import { ArrowRight, Award, CalendarDays, ExternalLink, MapPin, RotateCcw, Star, Swords, Users } from 'lucide-react'
-import { dateLabel, formatScore as fmt, yearLabel, type Facts, type Game, type Result, type Start } from './api'
+import { useRef, useState } from 'react'
+import { ArrowRight, Award, CalendarDays, ExternalLink, Flag, MapPin, RotateCcw, Send, Star, Swords, Users, X } from 'lucide-react'
+import { dateLabel, formatScore as fmt, reportScene, scoreBand, yearLabel, type Facts, type Game, type Result, type Start, type User } from './api'
 import { Brand } from './Home'
 import { GuessMap } from './GuessMap'
 import { Clues } from './Clues'
 import { DuelLive } from './Duel'
 import { ClassLive } from './Class'
 
-type Props = {game:Game; busy:boolean; error:string; onRetry:()=>void; onNext:()=>void; onStart:Start; onHome:()=>void; go:(page:string)=>void}
+type Props = {game:Game; busy:boolean; error:string; onRetry:()=>void; onNext:()=>void; onStart:Start; onHome:()=>void; go:(page:string)=>void; user:User|null}
+
+// Report a wrong 360° scene for this round. Shown to everyone except lesson students without an account.
+function ReportScene({game}:{game:Game}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [text,setText] = useState('')
+  const [state,setState] = useState<'idle'|'sending'|'done'|'error'>('idle')
+  async function send() {
+    const message = text.trim()
+    if (!message || state==='sending') return
+    setState('sending')
+    try { await reportScene(game, message); setState('done') }
+    catch { setState('error') }
+  }
+  return <>
+    <button type="button" className="report-open" onClick={()=>{setState('idle'); ref.current?.showModal()}}>
+      <Flag/>Көріністе қате бар ма?
+    </button>
+    <dialog ref={ref} className="qq-dialog report-dialog" aria-labelledby="report-title" onClose={()=>setText('')}>
+      <header>
+        <h2 id="report-title">Көрініс туралы хабарлау</h2>
+        <button aria-label="Жабу" onClick={()=>ref.current?.close()}><X/></button>
+      </header>
+      {state==='done'
+        ? <div className="report-body"><p>Рахмет! Хабарламаңыз жіберілді. Біз тексереміз.</p></div>
+        : <div className="report-body">
+            <label htmlFor="report-text">Бұл раундтың 360° көрінісінде не қате? (жер, жыл немесе нысан дұрыс емес пе?)</label>
+            <textarea id="report-text" value={text} maxLength={500} rows={4} autoFocus
+              onChange={e=>setText(e.target.value)} placeholder="Қатені қысқаша жазыңыз…"/>
+            {state==='error' && <span role="alert" className="report-error">Жіберілмеді. Қайта көріңіз.</span>}
+          </div>}
+      <footer>
+        {state==='done'
+          ? <button className="qq-primary" onClick={()=>ref.current?.close()}>Жабу</button>
+          : <button className="qq-primary" disabled={!text.trim()||state==='sending'} onClick={send}>
+              {state==='sending'?'Жіберілуде…':<><Send/>Жіберу</>}</button>}
+      </footer>
+    </dialog>
+  </>
+}
 
 function Story({result:r,kicker}:{result:Facts;kicker:string}) {
   const links = r.source_links.filter(link=>link.url && /^https?:\/\//i.test(link.url))
@@ -19,7 +59,6 @@ function Story({result:r,kicker}:{result:Facts;kicker:string}) {
     </div>
     {r.event_geography && r.event_geography !== r.location_label && <p className="geography">Деректе көрсетілген жер — {r.event_geography}</p>}
     <p>{r.explanation_kk || r.description_kk}</p>
-    {r.importance_reason_kk && <details><summary>Жинаққа неге енді?</summary>{r.importance_reason_kk}</details>}
     {links.length>0 && <div className="result-links">{links.map(({title,url},i)=>
       <a key={i} target="_blank" rel="noopener noreferrer" href={url!}>
         {title || 'Дереккөз '+(i+1)} <ExternalLink size={14}/>
@@ -34,7 +73,7 @@ function Score({result:r}:{result:Result}) {
   const time = r.year_error === null ? 'Таңдалмады'
     : fmt(r.year_error)+' жыл'
   return <div className="score-card">
-    <div className="round-score">
+    <div className="round-score" data-band={scoreBand(r.round_score)}>
       <span>Раунд ұпайы</span><strong>{fmt(r.round_score)} <small>/ 5 000</small></strong>
     </div>
     <div className="point-split">
@@ -74,8 +113,10 @@ export function EventDetail({facts,busy,onStart}:{facts:Facts;busy:boolean;onSta
   </>
 }
 
-function RoundResult({game,busy,onNext}:Props) {
+function RoundResult({game,busy,onNext,user}:Props) {
   const r = game.results.at(-1)!
+  // Lesson students who joined without an account do not see the report button.
+  const canReport = !(game.class && !user)
   return <><div className="result-grid">
     <Story result={r} kicker={r.timed_out?'Уақыт аяқталды':'Раунд нәтижесі'}/>
     <AnswerMap result={r}/>
@@ -86,6 +127,7 @@ function RoundResult({game,busy,onNext}:Props) {
       <button disabled={busy} className="qq-primary" onClick={onNext}>
         {game.round===game.round_count?'Қорытындыны көру':'Келесі раунд'}<ArrowRight/>
       </button>
+      {canReport && <ReportScene game={game}/>}
     </div>
   </div><Clues facts={r} asset={r.asset??game.asset}/></>
 }
@@ -105,7 +147,7 @@ function GameSummary({game,busy,onHome,onStart,go}:Props) {
     <ol>{game.results.map(r=><li key={r.round}>
       <div className="summary-preview"><img src={r.preview} alt=""/><b>{r.round}</b></div>
       <div><h2>{r.title_kk}</h2><small>{r.location_label} · {r.source_date_text}</small></div>
-      <strong>{r.round_score===best && <Star aria-label="Ең жақсы нәтиже"/>}{fmt(r.round_score)}</strong>
+      <strong className="summary-score" data-band={scoreBand(r.round_score)}>{r.round_score===best && <Star aria-label="Ең жақсы нәтиже"/>}{fmt(r.round_score)}</strong>
     </li>)}</ol>
     <div className="summary-actions">
       <button className="map-open" onClick={onHome} disabled={busy}>Басты бет</button>

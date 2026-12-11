@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Gamepad2, GraduationCap, LogOut, Trash2, UserRound, X } from 'lucide-react'
 import { problem, request, type Role, type User } from './api'
+import { Avatar, AVATARS, AVATAR_IDS } from './avatars'
 
 type Tab = 'register' | 'login' | 'forgot'
 type Google = {accounts:{id:{
@@ -214,6 +215,42 @@ function DeleteAccount({user, google, onDeleted}:{user:User; google?:string|null
   </form>
 }
 
+/** Registered players set a profile avatar from the shared set. Duplicates are allowed, so any
+ * avatar can be chosen even if another player already uses it. Choosing one saves it at once. */
+function AvatarSection({user, onUser}:{user:User; onUser:(user:User)=>void}) {
+  const [open,setOpen] = useState(false)
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  async function pick(avatar:string|null) {
+    if (busy) return
+    setBusy(true); setError('')
+    try { onUser(await request<User>('account/avatar', {avatar})); setOpen(false) }
+    catch (e) { setError(problem(e,'Аватар сақталмады. Қайта көріңіз.')) }
+    finally { setBusy(false) }
+  }
+  return <div className="account-avatar">
+    <button type="button" className="auth-link" onClick={()=>setOpen(o=>!o)} aria-expanded={open}>
+      {user.avatar ? 'Аватарды өзгерту' : 'Аватар таңдау'}
+    </button>
+    {open && <div className="account-avatar-pick">
+      {error && <div role="alert" className="auth-error">{error}</div>}
+      <div className="account-avatar-groups">
+        {([['Ұлдар', true], ['Қыздар', false]] as const).map(([label, boy])=>
+          <fieldset key={label} className="account-avatars" disabled={busy}>
+            <legend>{label}</legend>
+            <div role="radiogroup" aria-label={label}>
+              {AVATAR_IDS.filter(id=>AVATARS[id].boy===boy).map(id=>
+                <button key={id} type="button" role="radio" aria-checked={user.avatar===id} aria-label={AVATARS[id].name}
+                  onClick={()=>pick(id)}><Avatar id={id}/><span>{AVATARS[id].name}</span></button>)}
+            </div>
+          </fieldset>)}
+      </div>
+      {user.avatar && <button type="button" className="auth-link" disabled={busy}
+        onClick={()=>pick(null)}>Аватарды алып тастау</button>}
+    </div>}
+  </div>
+}
+
 type DialogProps = {
   open: boolean
   user: User|null
@@ -241,12 +278,15 @@ export function AccountDialog({open, user, reason, google, reset, onClose, onUse
       </header>
       {user
         ? <div className="account-card">
-            {user.role==='teacher' ? <GraduationCap/> : <UserRound/>}
+            {user.avatar && AVATARS[user.avatar]
+              ? <Avatar id={user.avatar} className="account-face"/>
+              : user.role==='teacher' ? <GraduationCap/> : <UserRound/>}
             <div><strong>{user.name}</strong>
               <span className="account-role">{user.role==='teacher' ? 'Мұғалім' : 'Ойыншы'}</span>
               <small>{user.role==='teacher'
                 ? 'Сабақ бөлмесін ашып, оқушыларды QR-код арқылы қоса аласыз. Барлық ойын режимі де ашық.'
                 : 'Прогресс пен екеуара ойындар осы аккаунтқа сақталады.'}</small></div>
+            <AvatarSection user={user} onUser={onUser}/>
             <button className="auth-logout" onClick={onLogout}><LogOut/>Шығу</button>
             <DeleteAccount user={user} google={google} onDeleted={onDeleted}/>
           </div>

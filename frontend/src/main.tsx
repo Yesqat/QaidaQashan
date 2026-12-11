@@ -129,7 +129,7 @@ function App() {
     resume={()=>resume('game')}/>
   if (game.status === 'round_result' || game.status === 'game_summary')
     return <Results key={game.game_id + game.round + game.status} game={game} {...shared}
-      onHome={home} onNext={()=>run(()=>action(game,'next'))}/>
+      user={user} onHome={home} onNext={()=>run(()=>action(game,'next'))}/>
   return <Round key={game.game_id + '/' + game.round} game={game} show={show} home={home}/>
 }
 

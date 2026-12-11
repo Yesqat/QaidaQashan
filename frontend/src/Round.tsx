@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Clock, MapPin, Map, Orbit, X, Lightbulb, Focus } from 'lucide-react'
+import { ArrowRight, Check, Clock, MapPin, Map, Maximize2, Orbit, X, Lightbulb, Focus } from 'lucide-react'
 import { action, ApiError, request, yearLabel, type Clue, type Draft, type Game, type Lesson, type Point } from './api'
 import { Brand } from './Home'
 import { PanoramaViewer } from './PanoramaViewer'
@@ -173,18 +173,34 @@ export default function Round({game, show, home}:{game:Game; show:(g:Game|null)=
       {failed && playable && <div className="play-warning" role="alert">Соңғы таңдау сақталмады.
         <button onClick={()=>update({})}>Қайта сақтау</button></div>}
       <div className="art-label">Көркем реконструкция</div>
-      <fieldset className={game.choices ? 'answer-dock answer-choices' : 'answer-dock'} disabled={!playable}>
-        {game.choices ? <Choices game={game} draft={draft} pick={update}/> : <>
-          <YearPicker text={text} change={(raw,slider)=>{setText(raw); update({year:parseYear(raw)},slider)}}/>
-          <button className="map-open" onClick={()=>setMapOpen(true)}>
-            {draft.point ? <><MapPin/>Орынды өзгерту</> : <><Map/>Картаны ашу</>}
-          </button>
-        </>}
-        <button className="qq-primary" onClick={()=>sync('submit')}
-          disabled={!draft.point || (game.choices ? draft.year===null : parseYear(text)===null)}>
-          {phase==='submitting'?'Жіберілуде…':'Жауап беру'}<ArrowRight/>
-        </button>
-      </fieldset>
+      <div className="play-row">
+        <fieldset className={game.choices ? 'answer-dock answer-choices' : 'answer-dock answer-play'} disabled={!playable}>
+          {game.choices ? <>
+            <Choices game={game} draft={draft} pick={update}/>
+            <button className="qq-primary" onClick={()=>sync('submit')}
+              disabled={!draft.point || draft.year===null}>
+              {phase==='submitting'?'Жіберілуде…':'Жауап беру'}<ArrowRight/>
+            </button>
+          </> : <>
+            <YearPicker text={text} change={(raw,slider)=>{setText(raw); update({year:parseYear(raw)},slider)}}/>
+            <div className="play-actions">
+              {/* The open-map button is for phones; laptops and tablets keep the map visible. */}
+              <button type="button" className="map-open phone-map" onClick={()=>setMapOpen(true)}>
+                {draft.point ? <><MapPin/>Орынды өзгерту</> : <><Map/>Qaida?</>}
+              </button>
+              <button className="qq-primary" onClick={()=>sync('submit')}
+                disabled={!draft.point || parseYear(text)===null}>
+                {phase==='submitting'?'Жіберілуде…':'Жауап беру'}<ArrowRight/>
+              </button>
+            </div>
+          </>}
+        </fieldset>
+        {!game.choices && <div className="play-map" data-set={!!draft.point}>
+          <GuessMap point={draft.point} change={point=>update({point})}/>
+          <button type="button" className="play-map-expand" onClick={()=>setMapOpen(true)}
+            aria-label="Картаны үлкейту"><Maximize2/></button>
+        </div>}
+      </div>
     </div>
     {mapOpen && <MapDialog seconds={practice?null:seconds} point={draft.point} change={point=>update({point})} close={()=>setMapOpen(false)}/>}
     {practice && <dialog className="instructions hint-modal" aria-labelledby="hint-title" ref={help}>

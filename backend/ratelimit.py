@@ -19,6 +19,7 @@ DUEL_JOIN = (30, 60)
 ROOMS_IP = (20, 600)        # opening two-player rooms and lesson rooms
 RESET_IP = (5, 3600)        # password reset e-mails
 RESET_ACCOUNT = (3, 3600)
+REPORT_IP = (30, 3600)      # reporting a wrong scene
 # Windows older than this are purged. It must exceed the longest window above.
 KEEP_SECONDS = 86400
 

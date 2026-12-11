@@ -134,6 +134,11 @@ def google(db, claims, profile, now, role="player"):
     return create(db, "google:" + sub, name, email or None, "", sub, own_profile(db, profile), now, role)
 
 
+def set_avatar(db, user_id, avatar):
+    """Set or clear a registered player's profile avatar. Two accounts may share one."""
+    db.execute("UPDATE users SET avatar=? WHERE id=?", (avatar, user_id))
+
+
 def open_session(db, user_id, expires):
     token = secrets.token_urlsafe(32)
     db.execute("INSERT INTO logins VALUES (?,?,?)", (digest(token), user_id, expires))

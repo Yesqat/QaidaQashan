@@ -356,9 +356,9 @@ def me(request: Request):
         user = viewer(request, db, time())
         if not user:
             return None
-        stored = db.execute("SELECT password FROM users WHERE id=?", (user["id"],)).fetchone()[0]
+        stored, avatar = db.execute("SELECT password,avatar FROM users WHERE id=?", (user["id"],)).fetchone()
         # A Google-only account confirms its deletion with Google instead of a password.
-        return dict(id=user["id"], name=user["name"], role=user["role"], has_password=bool(stored))
+        return dict(id=user["id"], name=user["name"], role=user["role"], has_password=bool(stored), avatar=avatar)
 
 
 def anonymous_profile(request, db):
@@ -477,6 +477,25 @@ def reset_password(request: Request, response: Response, body: NewPassword):
     # Every session of the account was closed, including one in this browser.
     response.delete_cookie(LOGIN, path="/api")
     return None
+
+
+class AvatarChoice(Input):
+    # One of the shared avatar ids, or null to use none. See backend/classes.py AVATARS.
+    avatar: str | None = Field(default=None, max_length=40)
+
+
+@app.post("/api/account/avatar")
+def account_avatar(request: Request, body: AvatarChoice):
+    """Set the signed-in player's profile avatar from the shared set, or clear it.
+    Unlike lesson students, two accounts may share one avatar."""
+    with storage.transaction(write=True) as db:
+        now = time()
+        user = require_login(request, db, now)
+        if body.avatar is not None and body.avatar not in classes.AVATARS:
+            raise HTTPException(422, "Белгісіз аватар.")
+        accounts.set_avatar(db, user["id"], body.avatar)
+        stored, avatar = db.execute("SELECT password,avatar FROM users WHERE id=?", (user["id"],)).fetchone()
+        return dict(id=user["id"], name=user["name"], role=user["role"], has_password=bool(stored), avatar=avatar)
 
 
 @app.post("/api/account/delete")
@@ -771,6 +790,33 @@ def submit(request: Request, game_id: str, number: int, body: Submit):
 @app.post("/api/game/{game_id}/{number}/next")
 def advance(request: Request, game_id: str, number: int):
     return act(request, "next", game_id, number)
+
+
+class Report(Input):
+    message: str = Field(max_length=500)
+
+
+@app.post("/api/game/{game_id}/{number}/report")
+def report_scene(request: Request, game_id: str, number: int, body: Report):
+    """A player reports a wrong 360° scene for one round of their active game. The round is named
+    by its number, so the server records the event without the client revealing a timed round."""
+    limit(request, ("report", "", ratelimit.REPORT_IP))
+    message = " ".join(body.message.split())
+    if not message:
+        raise HTTPException(422, "Хабарлама жазыңыз.")
+    with storage.transaction(write=True) as db:
+        now = time()
+        profile = profile_key(request, db, now)
+        _, data = sessions.active(db, profile)
+        if not data or data["game_id"] != game_id:
+            raise HTTPException(404, "Ойын табылмады.")
+        if not 1 <= number <= len(data["events"]):
+            raise HTTPException(409, "Раунд табылмады.")
+        event = data["events"][number - 1]
+        db.execute("""INSERT INTO event_reports(canonical_event_id,asset_id,profile,mode,message,created)
+                      VALUES (?,?,?,?,?,?)""",
+                   (event["canonical_event_id"], event.get("asset_id"), profile, data.get("mode"), message, now))
+    return None
 
 
 @app.get("/api/game/{game_id}/{number}/panorama/{variant}.webp")
