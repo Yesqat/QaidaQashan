@@ -123,8 +123,8 @@ export function PanoramaViewer({ asset, onReady, focus, review=false }: {
           <button className="qq-light" onClick={()=>setRetry(n=>n+1)}>Қайта жүктеу</button></div>}
     </div>}
     {state === 'ready' && <div className="sphere-tools">
-      <button className="sphere-zoom" aria-label="Жақындату" title="Жақындату" onClick={()=>zoom(12)}><Plus/></button>
-      <button className="sphere-zoom" aria-label="Алыстату" title="Алыстату" onClick={()=>zoom(-12)}><Minus/></button>
+      <button aria-label="Жақындату" title="Жақындату" onClick={()=>zoom(12)}><Plus/></button>
+      <button aria-label="Алыстату" title="Алыстату" onClick={()=>zoom(-12)}><Minus/></button>
       <button aria-label="Бастапқы бағытқа қайту" title="Бастапқы бағытқа қайту" onClick={reset}><RotateCcw/></button>
     </div>}
   </>

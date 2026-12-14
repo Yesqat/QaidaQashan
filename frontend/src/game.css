@@ -293,15 +293,14 @@
 }
 @media(max-width:760px){
   .hud-logo,.hud-progress {gap:10px;padding:0 12px;height:48px}
-  /* Phone: a smaller brand badge, and no panorama zoom buttons — pinch to zoom instead. */
+  /* Phone: a smaller brand badge. */
   .hud-logo {height:40px;gap:7px;padding:0 11px}
   .hud-logo .qq-brand {font-size:15px}
   .hud-360 {font-size:12px}
   .hud-360,.hud-progress .round-time {padding-left:10px}
   .hud-360 svg {display:none}
-  /* Beat :is(.qq-play,…) button {display:inline-flex} — needs two classes to win. */
-  .sphere-tools .sphere-zoom {display:none}
-  .sphere-tools button:last-child {border-top:0}
+  /* Phone: no panorama buttons — drag to look, pinch to zoom. */
+  .sphere-tools {display:none}
   .dock-wrap {bottom:max(14px,env(safe-area-inset-bottom))}
   .answer-dock {grid-template-columns:1fr 1fr;gap:9px;padding:11px;border-radius:16px}
   /* Phones: no always-on map; the ruler is full width and the Qaida? button opens the map. */
@@ -371,9 +370,7 @@
   .hud-logo,.hud-progress {height:40px}
   .hud-logo {gap:7px}
   .hud-logo .qq-brand {font-size:14px}
-  .sphere-tools {right:8px;top:42%}
-  .sphere-tools .sphere-zoom {display:none}
-  .sphere-tools button:last-child {border-top:0}
+  .sphere-tools {display:none}
   .dock-wrap {bottom:6px;width:98%;max-width:900px}
   .answer-dock {grid-template-columns:minmax(0,1fr) auto auto;padding:7px;gap:8px}
   :is(.answer-dock,.play-actions) :is(.map-open,.qq-primary) {min-height:44px;font-size:13px}
