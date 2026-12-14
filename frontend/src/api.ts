@@ -14,7 +14,7 @@ export type Asset = {
   initial_yaw: number
   initial_pitch: number
 }
-export type Mode = 'classic' | 'practice' | 'daily' | 'duel' | 'class'
+export type Mode = 'classic' | 'blitz' | 'practice' | 'daily' | 'duel' | 'class'
 export type Facets = {era:string; topic:string; region:string}
 export type Filters = Partial<Facets> & {canonical_event_id?:string}
 export type Start = (options: Filters & {mode:Mode; room?:string})=>void
@@ -36,6 +36,10 @@ export type Room = {
   code: string
   status: 'waiting' | 'playing' | 'finished'
   round_count: number
+  /** The host's chosen game type. 'blitz' gives short rounds; 'classic' uses the usual timer. */
+  mode: 'classic' | 'blitz'
+  /** Seconds per round once the room is set; null while a classic room is still waiting. */
+  round_seconds: number | null
   players: Player[]
   expires: number | null
   server_time: number
@@ -173,7 +177,7 @@ export type Info = {
   // True when the server can e-mail password reset links.
   password_reset?: boolean
 }
-export const modeName = {classic:'Классикалық ойын', daily:'Күндік тапсырма', practice:'Жаттығу', duel:'Екеуара ойын', class:'Сабақ'}
+export const modeName = {classic:'Классикалық ойын', blitz:'Blitz режимі', daily:'Күндік тапсырма', practice:'Жаттығу', duel:'Екеуара ойын', class:'Сабақ'}
 export const dateLabel = (key:string) => key.split('-').reverse().join('.')
 export const lightMode = () => {
   try { return localStorage.getItem('qq-light')==='1' } catch { return false }

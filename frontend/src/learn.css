@@ -6,7 +6,7 @@
 .home-nav svg,.mobile-nav svg,.filter-btn svg {width:19px;height:19px}
 .mobile-nav {display:none}
 .mode-select {
-  display:flex;width:fit-content;margin-top:clamp(22px,4vh,44px);
+  display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;margin-top:clamp(22px,4vh,44px);
   background:#f5f1e8e6;border:1px solid #d6cab4;border-radius:12px;padding:3px
 }
 .mode-select button {background:none;border-radius:9px;padding:0 18px;font-size:15px}

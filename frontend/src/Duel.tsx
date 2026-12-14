@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, Check, Copy, Crown, Hourglass, Share2, Swords, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Copy, Crown, Hourglass, Share2, Swords, UserRound, Zap } from 'lucide-react'
 import { ApiError, formatScore as fmt, problem, request, type Player, type Room, type Start, type User } from './api'
 import { Brand } from './Home'
 import { AuthForm } from './Account'
@@ -78,6 +78,7 @@ export default function Duel({page, user, busy, error, onUser, google, reset, on
   const [copied,setCopied] = useState(false)
   const [checked,setChecked] = useState(false)
   const [attempt,setAttempt] = useState(0)
+  const [newMode,setNewMode] = useState<'classic'|'blitz'>('classic')
   const waited = useRef(false)
   const started = useRef(false)
 
@@ -127,7 +128,7 @@ export default function Duel({page, user, busy, error, onUser, google, reset, on
     setWorking(true)
     setIssue('')
     try {
-      const next = await request<Room>('duel',{})
+      const next = await request<Room>('duel',{mode:newMode})
       waited.current = true
       go('duel/'+next.code)
     } catch (e) { setIssue(problem(e,'Бөлме ашылмады. Қайта көріңіз.')) }
@@ -181,6 +182,9 @@ export default function Duel({page, user, busy, error, onUser, google, reset, on
         <div className="duel-card duel-code">
           <span>Бөлме коды</span>
           <strong aria-label={'Бөлме коды '+room.code.split('').join(' ')}>{room.code}</strong>
+          <span className="duel-type" data-blitz={room.mode==='blitz'}>
+            {room.mode==='blitz' ? <><Zap/>Blitz режимі · 20 сек</> : <><Swords/>Классикалық ойын</>}
+          </span>
           {room.status==='waiting' ? <>
             <p>Кодты немесе сілтемені досыңызға жіберіңіз. Ол тіркеліп, осы кодпен қосылғанда ойын екі құрылғыда да басталады.</p>
             <button className="map-open" onClick={share}>{copied ? <><Check/>Көшірілді</> : canShare ? <><Share2/>Сілтемемен бөлісу</> : <><Copy/>Сілтемені көшіру</>}</button>
@@ -197,6 +201,13 @@ export default function Duel({page, user, busy, error, onUser, google, reset, on
         <div className="duel-card">
           <h2>Жаңа бөлме</h2>
           <p>Бөлме ашып, алты таңбалы кодты досыңызға жіберіңіз.</p>
+          <div className="duel-mode" role="group" aria-label="Ойын түрі">
+            <button type="button" aria-pressed={newMode==='classic'} onClick={()=>setNewMode('classic')}>Классика</button>
+            <button type="button" aria-pressed={newMode==='blitz'} onClick={()=>setNewMode('blitz')}>Blitz режимі</button>
+          </div>
+          <small className="duel-mode-hint">{newMode==='blitz'
+            ? 'Blitz: әр раундқа 20 секунд беріледі.'
+            : 'Классика: көрініс ашылған соң толық уақыт беріледі.'}</small>
           <button className="qq-primary" disabled={working} onClick={create}>Бөлме ашу<ArrowRight/></button>
         </div>
         <form className="duel-card" onSubmit={join}>

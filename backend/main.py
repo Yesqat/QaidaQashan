@@ -159,12 +159,16 @@ class Submit(Input):
 
 
 class Start(Input):
-    mode: Literal["classic", "practice", "daily", "duel", "class"] = "classic"
+    mode: Literal["classic", "blitz", "practice", "daily", "duel", "class"] = "classic"
     era: str | None = None
     topic: str | None = None
     region: str | None = None
     canonical_event_id: str | None = None
     room: str | None = Field(default=None, max_length=16)
+
+
+class OpenRoom(Input):
+    mode: Literal["classic", "blitz"] = "classic"
 
 
 Role = Literal["player", "teacher"]
@@ -560,13 +564,14 @@ def delete_account(request: Request, response: Response, body: Deletion):
 
 
 @app.post("/api/duel")
-def open_room(request: Request):
+def open_room(request: Request, options: OpenRoom | None = None):
+    options = options or OpenRoom()
     limit(request, ("rooms", "", ratelimit.ROOMS_IP))
     with storage.transaction(write=True) as db:
         now = time()
         user = require_login(request, db, now)
         try:
-            room = duels.create(db, user, now)
+            room = duels.create(db, user, now, options.mode)
         except duels.RoomError as error:
             raise room_error(error)
         return duels.view(db, user, room, now)
@@ -752,9 +757,12 @@ def create(request: Request, response: Response, options: Start | None = None):
             except duels.RoomError as error:
                 raise room_error(error)
         day = day_key(now) if options.mode == "daily" else None
+        # Blitz plays like a classic solo game but with a short round. Two-player rounds
+        # take their length from the room instead (set when the host opens it).
+        seconds = game.BLITZ_SECONDS if options.mode == "blitz" else ROUND_SECONDS
         try:
             data = sessions.start(db, profile, options.mode, filters, day, now,
-                                  ROUND_SECONDS, now + SESSION_SECONDS, room)
+                                  seconds, now + SESSION_SECONDS, room)
         except sessions.InsufficientEvents as error:
             needed, available = error.args
             if filters:

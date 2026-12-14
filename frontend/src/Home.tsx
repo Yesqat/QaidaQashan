@@ -61,6 +61,7 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
     : readyCount
   const required = mode==='practice' ? 1 : 5
   const duel = mode==='duel'
+  const blitz = mode==='blitz'
   // A lesson's events are chosen by the teacher when the room opens.
   const unavailable = lesson ? false : mode==='daily' ? !info?.daily_available : count < required
   const issue = `Бұл режимге кемінде ${required} оқиға қажет. ${filterCount?'Сүзгіге сай':'Жинақта'} ${count} оқиға бар.`
@@ -82,12 +83,12 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
     <section className="welcome">
       <div className="eyebrow"><span className="flourish" aria-hidden="true"/>
         {mode==='practice'?'Таймерсіз': lesson ? '20 оқушыға дейін' : '5 раунд'} <b>·</b>
-        {mode==='daily' && info ? dateLabel(info.daily_key) : duel ? 'Екі ойыншы' : lesson ? 'Сынып бөлмесі' : 'Қазақстан тарихы'}
+        {mode==='daily' && info ? dateLabel(info.daily_key) : duel ? 'Екі ойыншы' : blitz ? 'Әр раундқа 20 секунд' : lesson ? 'Сынып бөлмесі' : 'Қазақстан тарихы'}
       </div>
       <h1>Тарихтың ішінде тұрсыз.<span>Қайда? <em>Қашан?</em></span></h1>
       <p>360° көріністі зерттеңіз. Бейнеленген жер<br className="desktop-break"/> мен оқиға жылын табыңыз.</p>
       <div className="mode-select" role="group" aria-label="Ойын режимі">
-        {(['classic','practice','daily','duel','class'] as const).map(key=>
+        {(['classic','blitz','practice','daily','duel','class'] as const).map(key=>
           <button key={key} aria-pressed={key===mode} onClick={()=>setMode(key)}>
             {key==='classic'?'Классика':key==='duel'?'Екеуара':modeName[key]}
             {key==='class' && <GraduationCap className="mode-lock" aria-hidden="true"/>}
@@ -98,7 +99,7 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
         <button className="begin" disabled={busy || unavailable} onClick={()=>lesson ? go('class') : duel
           ? user ? go('duel') : setAccount({reason:duelReason})
           : onStart({mode,...(filterCount?filters:{})})}>
-          {busy?'Жүктелуде…': mode==='classic'?'Ойынды бастау':mode==='practice'?'Жаттығуды бастау'
+          {busy?'Жүктелуде…': mode==='classic'?'Ойынды бастау':blitz?'Blitz бастау':mode==='practice'?'Жаттығуды бастау'
             :lesson?(teacher?'Сабақ бөлмелері':'Сабаққа қосылу')
             :duel?(user?'Бөлмеге өту':'Тіркеліп ойнау'):'Тапсырманы ашу'}
           <ArrowRight size={22}/>
@@ -108,6 +109,7 @@ export function Home({onStart, info, busy, error, onRetry, mode, setMode, filter
         </button>}
       </div>
       {mode==='daily' && <small>Бүгін барлық ойыншыға бірдей бес оқиға беріледі.</small>}
+      {blitz && <small>Әр раундқа бар-жоғы 20 секунд беріледі. Бес көрініс — жылдам ойлап, тез шешіңіз.</small>}
       {mode==='practice' && <small>Бір көріністі асықпай қарап, белгілерге қатысты көмек алыңыз.</small>}
       {duel && <small>Екі ойыншыға бірдей бес оқиға беріледі. Әрқайсыңыз өз құрылғыңызда ойнайсыз.</small>}
       {lesson && <small>{teacher

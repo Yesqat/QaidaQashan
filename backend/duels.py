@@ -29,15 +29,15 @@ def run_key(code):
 
 
 def load(db, code):
-    row = db.execute("SELECT code,host,guest,created,data FROM rooms WHERE code=?",
+    row = db.execute("SELECT code,host,guest,created,data,mode FROM rooms WHERE code=?",
                      (code.strip().upper(),)).fetchone()
     if not row:
         return None
     return dict(code=row[0], host=row[1], guest=row[2], created=row[3],
-                snapshot=json.loads(row[4]) if row[4] else None)
+                snapshot=json.loads(row[4]) if row[4] else None, mode=row[5] or "classic")
 
 
-def create(db, user, now):
+def create(db, user, now, mode="classic"):
     if len(list(catalog.ready_events(db))) < game.ROUNDS:
         raise RoomError(503, f"Ойынға кемінде {game.ROUNDS} тексерілген көрініс керек.")
     # A player waits in one room at a time. Rooms that already started are kept.
@@ -46,7 +46,8 @@ def create(db, user, now):
         code = "".join(secrets.choice(ALPHABET) for _ in range(6))
         if not db.execute("SELECT 1 FROM rooms WHERE code=?", (code,)).fetchone():
             break
-    db.execute("INSERT INTO rooms(code,host,created) VALUES (?,?,?)", (code, user["id"], now))
+    db.execute("INSERT INTO rooms(code,host,created,mode) VALUES (?,?,?,?)",
+               (code, user["id"], now, mode))
     return load(db, code)
 
 
@@ -66,6 +67,9 @@ def join(db, user, code, now, seconds):
     seen = progress.seen(db, host)
     for key, order in progress.seen(db, user["profile"]).items():
         seen[key] = max(seen.get(key, order), order)
+    # The host's chosen game type fixes the round length for both players.
+    if room.get("mode") == "blitz":
+        seconds = game.BLITZ_SECONDS
     snapshot = game.snapshot(game.choose(events, game.ROUNDS, seen), seconds)
     db.execute("UPDATE rooms SET guest=?, data=? WHERE code=?",
                (user["id"], encode(snapshot), room["code"]))
@@ -102,7 +106,11 @@ def view(db, user, room, now):
     waiting = room["guest"] is None
     status = ("waiting" if waiting else
               "finished" if all(p["finished"] for p in players) else "playing")
+    mode = room.get("mode", "classic")
+    round_seconds = (room["snapshot"]["round_seconds"] if room["snapshot"]
+                     else game.BLITZ_SECONDS if mode == "blitz" else None)
     return dict(code=room["code"], status=status, round_count=game.ROUNDS, players=players,
+                mode=mode, round_seconds=round_seconds,
                 expires=room["created"] + WAIT_SECONDS if waiting else None, server_time=now)
 
 

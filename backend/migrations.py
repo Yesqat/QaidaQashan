@@ -112,8 +112,14 @@ def event_reports(db):
     db.execute("CREATE INDEX event_report_event ON event_reports(canonical_event_id, created)")
 
 
+def duel_modes(db):
+    # The host picks the two-player game type when opening a room: classic timing or a fast
+    # "blitz" round. Existing rooms keep classic timing.
+    db.execute("ALTER TABLE rooms ADD COLUMN mode TEXT NOT NULL DEFAULT 'classic'")
+
+
 MIGRATIONS = [profiles, accounts, sign_in_methods, classrooms, class_removals, class_avatars, rate_limits,
-              password_resets, player_avatars, event_reports]
+              password_resets, player_avatars, event_reports, duel_modes]
 
 
 def migrate(db):

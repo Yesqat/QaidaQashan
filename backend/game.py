@@ -6,6 +6,7 @@ import secrets
 from . import catalog
 
 ROUNDS = 5
+BLITZ_SECONDS = 20  # Fast solo and two-player rounds. Classic timing comes from ROUND_SECONDS.
 SCORING_POLICY = "qq-v1"
 ANSWER_FIELDS = [
     "preview", "title_kk", "description_kk", "source_date_text", "source_location_text",

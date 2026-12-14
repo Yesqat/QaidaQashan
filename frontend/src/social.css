@@ -137,6 +137,15 @@
 .duel-code>span {font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#775721}
 .duel-code strong {font:600 clamp(38px,5.4vw,56px)/1.1 var(--serif);letter-spacing:.14em;color:var(--ink)}
 .duel-code :is(.qq-primary,.map-open) {width:100%}
+/* Host's game-type choice, and the badge both players see in the room. */
+.duel-mode {display:inline-flex;width:100%;background:var(--paper);border:1px solid var(--trim);border-radius:12px;padding:3px;gap:3px}
+.duel-mode button {flex:1;padding:9px 10px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
+.duel-mode button[aria-pressed=true] {background:var(--card);box-shadow:0 2px 6px #5d481f21;color:#775523}
+.duel-mode-hint {margin:-4px 0 2px;color:var(--muted);font-size:13px;line-height:1.5}
+.duel-type {display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;
+  color:#775721;background:var(--paper);border:1px solid var(--trim);border-radius:999px;padding:5px 13px}
+.duel-type[data-blitz=true] {color:#a4571c;border-color:#e4c59a;background:#fbf1e2}
+.duel-type svg {width:15px;height:15px}
 .duel-wait {display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
 .duel-wait i {width:10px;height:10px;border-radius:50%;background:var(--gold);animation:duel-pulse 1.2s ease-in-out infinite}
 @keyframes duel-pulse {50% {opacity:.25;transform:scale(.7)}}
