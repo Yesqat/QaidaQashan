@@ -1,39 +1,17 @@
 {
   "source": {
-    "generator": "ImageGen",
+    "generator": "manual-replace",
     "format": "PNG",
-    "width": 1774,
-    "height": 887,
-    "bytes": 2982515,
-    "sha256": "033a375125b0c1dad84ea9d06d0146a2d8e9e7c4f017e8371184530b9789ba27"
+    "width": 1408,
+    "height": 704,
+    "bytes": 1509900,
+    "sha256": "43e35f888d8535af11a7b29d2f59ad589c3eb9a35ce810727aefc314bb46b513"
   },
   "projection": "equirectangular",
   "settings": {
     "overlap": 0,
     "horizon": 0.5,
-    "slope": 1.05,
-    "top": {
-      "center": [
-        0.2786458333333333,
-        0.13020833333333334
-      ],
-      "radius": [
-        0.089,
-        0.083
-      ],
-      "degrees": 20
-    },
-    "bottom": {
-      "center": [
-        0.7994791666666666,
-        0.8697916666666666
-      ],
-      "radius": [
-        0.089,
-        0.083
-      ],
-      "degrees": 20
-    }
+    "slope": 1.0
   },
   "exports": {
     "desktop": {
@@ -41,27 +19,27 @@
       "quality": 91,
       "width": 4096,
       "height": 2048,
-      "bytes": 1200808,
+      "bytes": 866466,
       "upscaled": true,
-      "sha256": "a26c2e1aa8bf2d58209433076bc7acf2d41a4afce854194200d0cea4748d8cea"
+      "sha256": "06779f30692a4ac9eababb657a5e309244b7654cff3194074e868c113f55794f"
     },
     "mobile": {
       "format": "WebP",
       "quality": 87,
       "width": 2048,
       "height": 1024,
-      "bytes": 419390,
+      "bytes": 327398,
       "upscaled": true,
-      "sha256": "55796e682a0c25905669f25dd0f52ee21cf6e253c95cc69db4bdb28ad28ecba0"
+      "sha256": "062fdab13694e8fb88b3d9411c95bc6e11b4090989c0f6e2b7edf44acfbb8d8b"
     },
     "preview": {
       "format": "WebP",
       "quality": 72,
       "width": 480,
       "height": 240,
-      "bytes": 20606,
+      "bytes": 20592,
       "upscaled": false,
-      "sha256": "f8463690faa52a6f77cfa0806fb7c4f51771723f6dc6d3c4f4d67ffa2802e51f"
+      "sha256": "60b26915db8edfaacc6d0efbeca36b542a5ffc8f86bf9ad64f071aa729a805f1"
     }
   }
 }
